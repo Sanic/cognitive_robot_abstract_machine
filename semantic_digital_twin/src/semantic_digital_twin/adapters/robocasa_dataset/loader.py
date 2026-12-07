@@ -29,7 +29,6 @@ from semantic_digital_twin.adapters.robocasa_dataset.exceptions import (
 from semantic_digital_twin.adapters.robocasa_dataset.semantics import (
     RoboCasaKitchenApplianceCategory,
     RoboCasaKitchenApplianceResolver,
-    RoboCasaObjectCategory,
     RoboCasaObjectResolver,
 )
 from semantic_digital_twin.exceptions import WorldEntityNotFoundError
@@ -741,9 +740,7 @@ class RoboCasaDatasetLoader:
             if layout.name.startswith("LAYOUT")
         ]
 
-    def load_object(
-        self, *, category: RoboCasaObjectCategory, instance_index: int = 0
-    ) -> World:
+    def load_object(self, *, category: str, instance_index: int = 0) -> World:
         """
         Load a single RoboCasa object as a standalone world.
 
@@ -803,9 +800,7 @@ class RoboCasaDatasetLoader:
             category = _category_from_class_name(type(kitchen_appliance).__name__)
             self._attach_semantic_annotation(world=world, body=body, category=category)
 
-    def _apply_object_semantics(
-        self, *, world: World, category: RoboCasaObjectCategory
-    ) -> None:
+    def _apply_object_semantics(self, *, world: World, category: str) -> None:
         """
         Attach a SemanticAnnotation to the root body of a loaded object.
 

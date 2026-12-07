@@ -25,7 +25,7 @@ import open3d
 import torch
 from krrood.patterns.classproperty import classproperty
 from py_trees.common import Status
-from typing_extensions import TYPE_CHECKING, Any
+from typing_extensions import TYPE_CHECKING, Any  # noqa: UP035
 from ultralytics import SAM, YOLO
 from ultralytics.utils.plotting import colors
 
@@ -48,8 +48,8 @@ from robokudo.utils.module_loader import ModuleLoader
 from robokudo.utils.o3d_helper import get_cloud_from_rgb_depth_and_mask
 
 if TYPE_CHECKING:
-    from semantic_digital_twin.datastructures.camera_model import PinholeCameraModel
     import numpy.typing as npt
+    from semantic_digital_twin.datastructures.camera_model import PinholeCameraModel
 
 # %% detections
 
@@ -68,6 +68,11 @@ class YoloDetection:
     bounding_box: Rect
     """
     The bounding box of the detected object, in detection image pixels.
+    """
+
+    native_mask: npt.NDArray[np.uint8] | None = None
+    """
+    Optional detector segmentation at the source image resolution, as a binary array.
     """
 
 
@@ -147,6 +152,14 @@ class YoloAnnotator(ThreadedAnnotator):
 
                 Only read for custom weights, since pretrained models carry their class
                 names.
+                """
+                self.inference_resolution: int | None = None
+                """
+                Model input size. An unset size uses the checkpoint's inference defaults.
+                """
+                self.inference_device: str | None = None
+                """
+                Ultralytics device selection for image inference.
                 """
                 self.threshold: float = 0.9
                 """
@@ -326,7 +339,7 @@ class YoloAnnotator(ThreadedAnnotator):
                 detection_image=detection_image,
                 existing_hypotheses=existing_hypotheses,
             )
-            for detection in self._detect(detection_image=detection_image)
+            for detection in self.detect_image(detection_image=detection_image)
             if detection.classification.classname.strip()
             not in self._ignored_class_names()
         ]
@@ -350,19 +363,32 @@ class YoloAnnotator(ThreadedAnnotator):
             return color_image
         return get_scaled_color_image_for_depth_image(self.get_cas(), color_image)
 
-    def _detect(self, *, detection_image: npt.NDArray[np.uint8]) -> list[YoloDetection]:
-        """
-        :return: The objects the model detects in the image with sufficient confidence.
-        """
+    def detect_image(
+        self, *, detection_image: npt.NDArray[np.uint8]
+    ) -> list[YoloDetection]:
+        """Run the loaded model on a BGR camera image and retain native instance masks."""
+        parameters: YoloAnnotator.Descriptor.Parameters = self.descriptor.parameters
+        settings: dict[str, int | str | bool] = {
+            "retina_masks": True,
+            "verbose": False,
+            "show": False,
+        }
+        if parameters.inference_resolution is not None:
+            settings["imgsz"] = parameters.inference_resolution
+        if parameters.inference_device is not None:
+            settings["device"] = parameters.inference_device
         with torch.no_grad():
             results = self.model.predict(
-                detection_image, conf=self.descriptor.parameters.threshold, show=False
+                detection_image, conf=parameters.threshold, **settings
             )
         detections = []
         for result in results:
             boxes = result.boxes.cpu().numpy()
-            for (x1, y1, x2, y2), confidence, class_id in zip(
-                boxes.xyxy, boxes.conf, boxes.cls
+            masks = (
+                result.masks.data.cpu().numpy() if result.masks is not None else None
+            )
+            for index, ((left, top, right, bottom), confidence, class_id) in enumerate(
+                zip(boxes.xyxy, boxes.conf, boxes.cls, strict=True)
             ):
                 detections.append(
                     YoloDetection(
@@ -373,8 +399,11 @@ class YoloAnnotator(ThreadedAnnotator):
                             class_id=int(class_id),
                         ),
                         bounding_box=Rect.from_corner_points(
-                            x1=x1, y1=y1, x2=x2, y2=y2
+                            x1=left, y1=top, x2=right, y2=bottom
                         ),
+                        native_mask=None
+                        if masks is None
+                        else masks[index].astype(np.uint8),
                     )
                 )
         return detections
@@ -498,6 +527,8 @@ class YoloAnnotator(ThreadedAnnotator):
         """
         :return: The mask of the detected object on the detection image.
         """
+        if detection.native_mask is not None:
+            return detection.native_mask * self.mask_foreground
         parameters: YoloAnnotator.Descriptor.Parameters = self.descriptor.parameters
         if not parameters.precision_mode:
             x1, y1, x2, y2 = detection.bounding_box.get_corner_points()

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modellkatalog</title>
+<style>
+:root {color-scheme:light; font:16px/1.5 system-ui,sans-serif; color:#192b32; background:#f2f5f4}
+body {max-width:1180px; margin:auto; padding:2rem clamp(1rem,4vw,3rem)}
+a {color:#11685c; text-underline-offset:.18em}
+h1 {font-size:clamp(2rem,4vw,3rem); margin:.6rem 0 1.2rem; letter-spacing:-.05em}
+h2 {font-size:1.28rem; margin:.1rem 0 .65rem}
+p {margin:.3rem 0 .7rem}
+small, .muted {color:#4a6066}
+.filters, .trend, article {background:white; border:1px solid #d5e0dc; border-radius:.8rem; padding:1.15rem}
+.filters {display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem}
+label {display:grid; gap:.3rem; font-size:.86rem; font-weight:650}
+input,select {min-width:0; width:100%; box-sizing:border-box; border:1px solid #9aafa9; border-radius:.35rem; padding:.45rem; color:inherit; background:white; font:inherit}
+.trend {margin:1rem 0}
+canvas {display:block; width:100%; height:240px}
+#counts {margin:1rem 0}
+#models {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:1rem}
+article {min-width:0}
+article h2 {overflow-wrap:anywhere}
+article a {margin-right:.9rem}
+.score {font-size:1.55rem; font-weight:700; color:#11685c}
+dl {display:grid; grid-template-columns:auto 1fr; gap:.35rem .7rem; font-size:.88rem}
+dt {color:#4a6066} dd {margin:0; overflow-wrap:anywhere}
+table {border-collapse:collapse; width:100%; font-size:.85rem; margin:.6rem 0}
+th,td {padding:.28rem .3rem; text-align:left; border-bottom:1px solid #dfebe5}
+summary {cursor:pointer; color:#11685c}
+</style>
+</head>
+<body>
+<header><a href="../index.html">Datensatzübersicht</a><h1>Modellkatalog</h1></header>
+<div class="filters">
+<label>Suche <input id="query" type="search" placeholder="Modell, Klasse oder Datensatz"></label>
+<label>Training <select id="dataset"><option value="">Alle Datensätze</option></select></label>
+<label>Aufgabe <select id="task"><option value="">Alle Aufgaben</option></select></label>
+<label>Testkohorte für den Vergleich <select id="cohort"><option value="">Alle Auswertungen</option></select></label>
+<label>Sortierung <select id="ordering"><option value="recent">Zuletzt trainiert</option><option value="accuracy">Box-mAP50–95</option><option value="speed">CPU-Inferenzzeit</option></select></label>
+</div>
+<section class="trend" id="trend" hidden>
+<h2>Box-mAP50–95 nach Trainingsdatum</h2>
+<p class="muted" id="trend-label"></p>
+<canvas id="chart" role="img"></canvas>
+<details><summary>Messpunkte</summary><table><thead><tr><th>Modell</th><th>Trainingsdatum</th><th>Box-mAP50–95</th></tr></thead><tbody id="points"></tbody></table></details>
+</section>
+<p id="counts" aria-live="polite"></p>
+<main id="models"></main>
+<script id="data" type="application/json"><!-- models --></script>
+<script>
+const models = JSON.parse(document.querySelector("#data").textContent);
+const control = id => document.getElementById(id);
+const query = control("query"), dataset = control("dataset"), task = control("task"), cohort = control("cohort"), ordering = control("ordering");
+const date = value => new Intl.DateTimeFormat("de-DE", {dateStyle:"medium", timeStyle:"short"}).format(new Date(value));
+const percent = value => Number.isFinite(value) ? new Intl.NumberFormat("de-DE", {style:"percent", maximumFractionDigits:1}).format(value) : "–";
+const milliseconds = value => Number.isFinite(value) ? new Intl.NumberFormat("de-DE", {maximumFractionDigits:1}).format(value) + " ms" : "–";
+const taskNames = {detect:"Objekterkennung", segment:"Instanzsegmentierung"};
+const element = (tag, text) => {const node = document.createElement(tag); if (text !== undefined) node.textContent = text; return node;};
+const option = (select, value, label) => {const item = element("option", label); item.value=value; select.append(item);};
+const link = (href, label) => {const anchor=element("a",label); anchor.href=href; return anchor;};
+const cohorts = new Map();
+for (const model of models) {
+  for (const score of model.evaluations) {
+    if (score.cohort_sha256 && !cohorts.has(score.cohort_sha256)) cohorts.set(score.cohort_sha256, score.cohort);
+  }
+}
+function belongs(model, identity) { return model.dataset === identity || model.source_versions.includes(identity); }
+for (const value of [...new Set(models.flatMap(model => [model.dataset,...model.source_versions]))].sort()) option(dataset,value,value);
+for (const value of [...new Set(models.map(model => model.task))].sort()) option(task,value,taskNames[value] ?? value);
+for (const [hash,label] of cohorts) option(cohort,hash,label+" · "+hash.slice(0,7));
+const params = new URLSearchParams(location.search);
+dataset.value = [...dataset.options].some(item => item.value === params.get("dataset")) ? params.get("dataset") : "";
+cohort.value = dataset.value ? "" : [...cohorts].find(([,label]) => label === "YCB-Video BOP19 · 600 Bilder")?.[0] ?? "";
+function compatibleScores(model) {return model.evaluations.filter(score => !cohort.value || score.cohort_sha256 === cohort.value);}
+function chart(rows) {
+  const section=control("trend");
+  const points=rows.map(model => ({model, score: compatibleScores(model)[0]}))
+    .filter(point => Number.isFinite(point.score?.metrics.map50_95)).reverse();
+  section.hidden = !cohort.value || points.length < 2;
+  if (section.hidden) return;
+  control("trend-label").textContent=cohorts.get(cohort.value);
+  const target=control("chart");
+  const ratio=window.devicePixelRatio || 1;
+  const w=target.clientWidth,h=target.clientHeight;
+  target.width=w*ratio; target.height=h*ratio;
+  const ctx=target.getContext("2d"); ctx.scale(ratio,ratio); ctx.font="12px system-ui";
+  const first=+new Date(points[0].model.trained_at), last=+new Date(points.at(-1).model.trained_at);
+  const floor=Math.max(0, Math.floor(Math.min(...points.map(item=>item.score.metrics.map50_95))*10)/10 - .1);
+  const x = value => 54+(w-76)*(last===first?.5:(value-first)/(last-first));
+  const y = value => 12+(h-38)*(1-value)/(1-floor);
+  for (let index=0; index<=4; index++) {
+    const value=floor+(1-floor)*index/4, line=y(value);
+    ctx.strokeStyle="#dbe7e1"; ctx.beginPath(); ctx.moveTo(48,line); ctx.lineTo(w-16,line); ctx.stroke();
+    ctx.fillStyle="#4a6066"; ctx.fillText(percent(value),2,line+4);
+  }
+  ctx.strokeStyle="#11685c"; ctx.lineWidth=2; ctx.beginPath();
+  points.forEach(({model,score},index) => {ctx[index?"lineTo":"moveTo"](x(+new Date(model.trained_at)),y(score.metrics.map50_95));});
+  ctx.stroke();
+  ctx.fillStyle="#11685c";
+  for (const {model,score} of points) {
+    ctx.beginPath(); ctx.arc(x(+new Date(model.trained_at)),y(score.metrics.map50_95),4,0,Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle="#4a6066"; ctx.fillText(date(points[0].model.trained_at),50,h-5);
+  ctx.textAlign="right"; ctx.fillText(date(points.at(-1).model.trained_at),w-14,h-5);
+  target.setAttribute("aria-label",points.length+" vergleichbare Modelle, Details unter Messpunkte");
+  control("points").replaceChildren(...points.map(({model,score}) => {
+    const row=element("tr");
+    row.append(element("td",model.name),element("td",date(model.trained_at)),element("td",percent(score.metrics.map50_95)));
+    return row;
+  }));
+}
+function modelCard(model) {
+  const card=element("article"), score=compatibleScores(model)[0];
+  const metrics=score?.metrics ?? {};
+  card.append(element("h2",model.name),element("p",model.architecture+" · "+(taskNames[model.task] ?? model.task)));
+  const headline=element("p");
+  const quality=element("span",percent(metrics.map50_95 ?? metrics.mask_map50_95)); quality.className="score";
+  headline.append(quality,document.createTextNode(Number.isFinite(metrics.map50_95)?" Box-mAP50–95":Number.isFinite(metrics.mask_map50_95)?" Masken-mAP50–95":""));
+  card.append(headline,element("small",score?.cohort ?? "Keine Auswertung für diese Testkohorte"));
+  const facts=element("dl");
+  const inputs=model.source_versions.length?model.source_versions.join(", "):(model.training_data || "–");
+  const fields=[["Trainiert",date(model.trained_at)],["Datensatz",model.dataset],["Quellen",inputs],["Klassen",model.classes.join(", ")],["CPU Median / P90",milliseconds(metrics.median_ms)+" / "+milliseconds(metrics.p90_ms)],["Dataset-Revision",model.dataset_revision?.slice(0,12) ?? "–"]];
+  for (const [key,value] of fields) facts.append(element("dt",key),element("dd",value));
+  card.append(facts);
+  if (model.dataset_href) card.append(link(model.dataset_href,"Datensatz öffnen"));
+  if (model.checkpoint) card.append(link(model.checkpoint,"Gewichte laden"));
+  if (model.evaluations.length) {
+    const history=element("details"); history.append(element("summary","Auswertungen ("+model.evaluations.length+")"));
+    const table=element("table");
+    for (const evaluation of model.evaluations) {
+      const row=element("tr");
+      row.append(element("td",date(evaluation.evaluated_at)),element("td",evaluation.cohort),
+                 element("td",percent(evaluation.metrics.map50_95 ?? evaluation.metrics.mask_map50_95)));
+      table.append(row);
+    }
+    history.append(table); card.append(history);
+  }
+  return card;
+}
+function render() {
+  const search=query.value.trim().toLocaleLowerCase();
+  const rows=models.filter(model => (!dataset.value || belongs(model,dataset.value))
+    && (!task.value || model.task===task.value)
+    && (!search || [model.name,model.architecture,model.dataset,...model.classes,...model.source_versions].join(" ").toLocaleLowerCase().includes(search)));
+  const latest = model => compatibleScores(model)[0]?.metrics ?? {};
+  const ranked=[...rows];
+  if(cohort.value && ordering.value==="accuracy") ranked.sort((a,b)=>(latest(b).map50_95??-1)-(latest(a).map50_95??-1));
+  if(cohort.value && ordering.value==="speed") ranked.sort((a,b)=>(latest(a).median_ms??Infinity)-(latest(b).median_ms??Infinity));
+  ordering.options[1].disabled=ordering.options[2].disabled=!cohort.value;
+  if(!cohort.value) ordering.value="recent";
+  control("counts").textContent=rows.length+" von "+models.length+" Modellen";
+  control("models").replaceChildren(...ranked.map(modelCard));
+  chart(rows);
+}
+for (const item of [query,dataset,task,cohort,ordering]) item.addEventListener("input",render);
+window.addEventListener("resize",render);
+render();
+</script>
+</body>
+</html>

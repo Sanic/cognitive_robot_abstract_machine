@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetische RGB-D-Daten · YCB und RoboCasa</title>
+<style>
+:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #10191b; color: #eff5f1; }
+body { margin: 0 auto; max-width: 1240px; padding: 2rem clamp(1rem, 3vw, 3rem); }
+header { border-bottom: 1px solid #36484b; padding-bottom: 1.4rem; }
+h1 { margin: 0 0 .45rem; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.045em; }
+h2 { font-size: 1.23rem; margin: 1.6rem 0 .8rem; }
+p { line-height: 1.55; }
+small, .muted, td:first-child { color: #becdcc; }
+a { color: #a4e7d6; }
+.links, .toolbar, .legend, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.toolbar { padding: .8rem 0; justify-content: space-between; }
+button, select { font: inherit; background: #202f32; color: #eff5f1; border: 1px solid #52666a; border-radius: .4rem; padding: .38rem .65rem; }
+button { cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+button[aria-pressed=true] { background: #a4e7d6; color: #102925; border-color: #a4e7d6; }
+:focus-visible { outline: 2px solid #ffcc78; outline-offset: 3px; }
+table { width: 100%; max-width: 800px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: .45rem .6rem; border-bottom: 1px solid #36484b; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); gap: .9rem; }
+article { background: #192528; border: 1px solid #34474a; border-radius: .65rem; padding: .47rem; }
+.photo { display: block; position: relative; overflow: hidden; aspect-ratio: var(--frame-ratio, 1); background: #243234; border-radius: .3rem; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.box { position: absolute; box-sizing: border-box; border: 2px solid; pointer-events: none; }
+.prediction { border-style: dashed; }
+.box span { position: absolute; top: 0; left: 0; background: #10191bed; padding: .07rem .22rem; font-size: .67rem; white-space: nowrap; }
+.legend span { border-left: .3rem solid; padding-left: .4rem; }
+.caption { display: flex; flex-wrap: wrap; gap: .35rem .7rem; font-size: .82rem; padding: .55rem .17rem .15rem; }
+.caption strong { margin-right: auto; }
+.pairs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); gap: .9rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .5rem; }
+.pair img { display: block; width: 100%; }
+footer { justify-content: center; margin: 1.2rem 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Synthetische RGB-D-Daten</h1>
+  <p id="run" class="muted"></p>
+  <div class="links"><a href="#aufnahmen">Zu den Aufnahmen</a><a href="manifest.json">Szenenmanifest</a><a href="dataset.yaml">YOLO-Datensatz</a><a href="experiment.yaml" id="experiment" hidden>Experimentkonfiguration</a><a id="weights" hidden>Modellgewichte</a><a id="scores" href="metrics.json" hidden>Metriken als JSON</a>
+  <a id="coco" href="coco/annotations/instances_test.json" hidden>COCO</a>
+  <a id="bop" href="bop/test/000001/scene_gt.json" hidden>BOP</a>
+  <a id="classic" href="classic/index.html" hidden>Classic-Vergleich</a>
+  <a id="calibrated" href="calibrated/index.html" hidden>Kalibrierter Datensatz</a>
+  <a id="targeted" href="targeted/index.html" hidden>Datensatz mit Ablenkungsobjekten</a>
+  <a id="cycles-dataset" href="cycles_training/index.html" hidden>Cycles-Trainingsdatensatz</a>
+  <a id="managed-collection" href="managed_collection/index.html" hidden>Dataset Manager · Beispiel-Collection</a>
+  <a id="dataset-models" hidden>Modelle für diesen Datensatz</a>
+  <a id="model-catalog" href="/models/index.html" hidden>Alle Modelle</a>
+  <a id="collection-lock" href="collection-lock.json" hidden>Versionen und Splits</a>
+  <a id="real-ycbv" href="real_ycbv/index.html" hidden>YCB-Video · reale Testbilder</a>
+  <a id="real-rfdetr" href="real_rfdetr/index.html" hidden>YCB-Video · RF-DETR</a>
+  <a id="error-analysis" href="detection-errors-development.json" hidden>Fehlalarm-Analyse</a></div>
+</header>
+<section id="evaluation" hidden>
+  <h2>Detektionsergebnisse</h2>
+  <table>
+    <thead><tr><th scope="col">Split</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">mAP50</th><th scope="col">mAP50–95</th></tr></thead>
+    <tbody id="metrics"></tbody>
+  </table>
+  <p class="muted">Der Test verwendet unabhängige Szenen. RoboCasa-Varianten sind nach Modell getrennt. YCB verwendet dasselbe Scanmodell pro Klasse.</p>
+</section>
+<section id="benchmarks" hidden>
+  <h2>Weitere Auswertungen</h2>
+  <p class="muted" id="camera-study" hidden>YCB-Video und beide Filament-Kameravarianten verwenden 640 × 480 Pixel. Der Kameratest hält Szenen, Kameraposen und Bildgröße konstant und tauscht nur die Intrinsiken aus.</p>
+  <p class="muted" id="renderer-study" hidden>Der Renderer-Vergleich verwendet dieselben Objektposen, Kameras und Annotationen. Die Render-Setups verwenden eigene Beleuchtungs- und Materialeinstellungen.</p>
+  <table><thead><tr><th scope="col">Experiment</th><th scope="col">Messgröße</th><th scope="col">Ergebnis</th></tr></thead><tbody id="other-metrics"></tbody></table>
+</section>
+<section id="aufnahmen">
+  <h2>Aufnahmen</h2>
+  <p class="muted" id="real-model" hidden></p>
+  <div class="legend" id="legend"></div>
+  <div class="toolbar">
+    <nav id="splits" aria-label="Datensatz-Split"></nav>
+    <label>Ansicht <select id="display"><option value="rgb">Farbe</option><option value="depth">Tiefe</option><option value="mask">Instanzmaske</option></select></label>
+    <label>Licht <select id="lighting"><option value="">Alle</option></select></label>
+    <label>Boxen <select id="overlays"><option value="truth">Ground Truth</option><option value="prediction">YOLO</option><option value="both">Beide (YOLO gestrichelt)</option><option value="none">Ausblenden</option></select></label>
+  </div>
+  <div id="gallery" class="gallery"></div>
+  <footer>
+    <button id="previous" type="button">Zurück</button><span id="page" aria-live="polite"></span><button id="next" type="button">Weiter</button>
+  </footer>
+</section>
+<section id="cycles" hidden><h2>Filament und Cycles</h2><p class="muted">Identische Posen und Kameras, unterschiedliche Beleuchtungsmodelle.</p><div id="pairs" class="pairs"></div></section>
+<script id="data" type="application/json"><!-- dataset --></script>
+<script>
+const {manifest, metrics, predictions, palette, results = {}, exports = {}, cycles = [], real_review: realReview, model_dataset: modelDataset} = JSON.parse(document.querySelector("#data").textContent);
+if (modelDataset) {
+  const datasetModels = document.querySelector("#dataset-models");
+  datasetModels.href = "/models/index.html?dataset=" + encodeURIComponent(modelDataset);
+  datasetModels.hidden = false;
+  document.querySelector("#model-catalog").hidden = false;
+}
+const imageHeight = manifest.height ?? manifest.resolution;
+document.body.style.setProperty("--frame-ratio", manifest.resolution + " / " + imageHeight);
+const splitNames = {train: "Training", val: "Validierung", test: "Test"};
+const pageSize = 24;
+let active = realReview ? "test" : "train";
+let pageNumber = 0;
+const element = (tag, text) => {
+  const block = document.createElement(tag);
+  if (text !== undefined) block.textContent = text;
+  return block;
+};
+const controls = document.querySelector("#splits");
+const overlays = document.querySelector("#overlays");
+const lighting = document.querySelector("#lighting");
+const display = document.querySelector("#display");
+if (manifest.rgb_only) display.parentElement.hidden = true;
+if (realReview) {
+  document.title = "YCB-Video · reale Testbilder";
+  document.querySelector("h1").textContent = document.title;
+  document.querySelector(".links").innerHTML = '<a href="../index.html#benchmarks">Zur Datensatzübersicht</a>';
+  display.parentElement.hidden = true;
+  overlays.value = "both";
+  const model = document.querySelector("#real-model");
+  model.hidden = false;
+  model.textContent = realReview.model + " · Gestrichelt = " + realReview.detector + " ab 25 % Konfidenz · Durchgezogen = YCB-Video-Annotation";
+  overlays.querySelector('[value="prediction"]').textContent = realReview.detector;
+  overlays.querySelector('[value="both"]').textContent = "Beide (" + realReview.detector + " gestrichelt)";
+}
+const lights = {daylight: "Tageslicht", ceiling: "Deckenlicht", mixed: "Mischlicht", dim: "Schwachlicht"};
+for (const name of new Set(manifest.records.map(item => item.lighting).filter(Boolean))) {
+  const option = element("option", lights[name] ?? name);
+  option.value = name;
+  lighting.append(option);
+}
+lighting.parentElement.hidden = lighting.options.length === 1;
+for (const [name, available] of Object.entries(exports)) document.querySelector("#" + name).hidden = !available;
+const addMetric = (label, key, value, unit = "%") => {
+  const row = element("tr");
+  const scaledValue = unit === "%" ? 100 * value : value;
+  row.append(element("td", label), element("td", key), element("td", scaledValue.toFixed(1) + " " + unit));
+  document.querySelector("#other-metrics").append(row);
+  document.querySelector("#benchmarks").hidden = false;
+};
+const addLatency = (label, score) => {
+  const latency = score.inference_latency;
+  if (!latency) return;
+  const execution = label + " · CPU, " + latency.threads + " Threads";
+  addMetric(execution, "Inferenzzeit pro Bild · Median", latency.median_ms, "ms");
+  addMetric(execution, "Inferenzzeit pro Bild · 90. Perzentil", latency.p90_ms, "ms");
+};
+if (realReview) {
+  const scores = realReview.scores;
+  addMetric(realReview.detector + " · " + scores.images + " reale Testbilder", "Box-mAP50–95", scores.map50_95);
+  addLatency(realReview.detector, scores);
+}
+if (results.segmentation) {
+  for (const [split, score] of Object.entries(results.segmentation.splits)) {
+    addMetric("Instanzsegmentierung · " + splitNames[split], "Masken-mAP50–95", score.mask_map50_95);
+  }
+  const weights = element("a", "Gewichte der Segmentierung");
+  weights.href = results.segmentation.checkpoint;
+  document.querySelector(".links").append(weights);
+}
+if (results.pose) {
+  addMetric("6D-Pose · " + results.pose.estimated + " / " + results.pose.targets + " Ziele", "MSSD Recall", results.pose.mssd_recall);
+  addMetric("6D-Pose · synthetischer Test", "MSPD Recall", results.pose.mspd_recall);
+}
+if (results["pose-real"]) {
+  const pose = results["pose-real"];
+  addMetric("6D-Pose · " + pose.images + " reale Bilder", "MSSD Recall", pose.mssd_recall);
+  addMetric("6D-Pose · reale Bilder", "MSPD Recall", pose.mspd_recall);
+}
+if (results["mask-rcnn"]) {
+  for (const [split, score] of Object.entries(results["mask-rcnn"].splits)) {
+    addMetric("Mask R-CNN · " + splitNames[split], "Masken-mAP50–95", score.mask_map50_95);
+  }
+  const weights = element("a", "Gewichte von Mask R-CNN");
+  weights.href = results["mask-rcnn"].checkpoint;
+  document.querySelector(".links").append(weights);
+}
+for (const frame of cycles) {
+  document.querySelector("#cycles").hidden = false;
+  const card = element("article");
+  card.append(element("strong", lights[frame.lighting] ?? frame.lighting));
+  const pair = element("div");
+  pair.className = "pair";
+  for (const [name, path] of [["Filament", frame.source], ["Cycles", frame.image]]) {
+    const link = element("a");
+    link.href = path;
+    const image = element("img");
+    image.src = path;
+    image.loading = "lazy";
+    image.alt = name;
+    link.append(image, element("small", name));
+    pair.append(link);
+  }
+  card.append(pair);
+  document.querySelector("#pairs").append(card);
+}
+const pairedStudies = [
+  ["pure-shared", "Filament · Ausgangskamera"],
+  ["optics-domain", "Filament · nur YCB-V-Kalibrierung"],
+  ["targeted-domain", "Filament · kalibriert, neue Bildausschnitte und Ablenkungsobjekte"],
+  ["targeted-mixed-domain", "YOLO · neue synthetische Szenen und reale Trainingsvideos"],
+  ["rfdetr-domain", "RF-DETR Nano · dieselben gemischten Trainingsdaten"],
+  ["classic-shared-domain", "Classic · dieselben Szenen wie Filament"],
+  ["cycles-domain", "Cycles · dieselben Szenen wie Filament"],
+];
+for (const [name, label] of pairedStudies) {
+  const evaluation = results[name]?.real_ycbv_bop19;
+  if (!evaluation) continue;
+  addMetric(label + " · " + evaluation.images + " reale Holdout-Bilder","Box-mAP50–95",evaluation.map50_95);
+  addLatency(label, evaluation);
+}
+document.querySelector("#camera-study").hidden = !results["optics-domain"];
+document.querySelector("#renderer-study").hidden = !results["cycles-domain"];
+const experimentNames = {
+  robokudo: "Filament",
+  classic: "Classic",
+  "half-domain": "Filament · 120 Trainingsbilder",
+  "mixed-domain": "Gemischtes Training · Real-Holdout",
+  "real-only-domain": "Nur reale Trainingsbilder · Real-Holdout"
+};
+for (const [name, label] of Object.entries(experimentNames)) {
+  const scores = results[name];
+  if (!scores) continue;
+  if (scores.collection_test) {
+    addMetric("Dataset Collection · " + scores.collection_test.images + " Testbilder", "Box-mAP50–95", scores.collection_test.map50_95);
+    addLatency("Dataset Collection", scores.collection_test);
+    continue;
+  }
+  if (name === "robokudo" || name === "classic" || name === "half-domain") {
+    addMetric(label + " · gemeinsamer synthetischer Test", "Box-mAP50–95", scores.synthetic_test.map50_95);
+    if (!scores.real_ycbv_bop19) addLatency(label + " · synthetischer Test", scores.synthetic_test);
+  }
+  if (scores.real_ycbv_bop19) {
+    addMetric(label + " · " + scores.real_ycbv_bop19.images + " reale Bilder", "Box-mAP50–95", scores.real_ycbv_bop19.map50_95);
+    addLatency(label, scores.real_ycbv_bop19);
+  }
+}
+if (results.robokudo?.by_light) {
+  for (const [name, score] of Object.entries(results.robokudo.by_light)) {
+    addMetric((lights[name] ?? name) + " · " + score.images + " synthetische Szenen", "Box-mAP50–95", score.map50_95);
+  }
+}
+document.querySelector("#run").textContent =
+  manifest.renderer + " · " + manifest.records.length + " Aufnahmen · " + manifest.resolution + " × " + imageHeight + " px" + (realReview ? "" : " · Seed " + manifest.seed);
+for (const [index, category] of manifest.classes.entries()) {
+  const label = element("span", category);
+  label.style.borderColor = palette[index];
+  document.querySelector("#legend").append(label);
+}
+for (const [split, label] of Object.entries(splitNames)) {
+  const count = manifest.records.filter(item => item.split === split).length;
+  if (realReview && !count) continue;
+  const button = element("button", label + " · " + count);
+  button.type = "button";
+  button.dataset.split = split;
+  button.addEventListener("click", () => { active = split; pageNumber = 0; refresh(); });
+  controls.append(button);
+}
+if (metrics) {
+  document.querySelector("#evaluation").hidden = false;
+  document.querySelector("#scores").hidden = false;
+  const weights = document.querySelector("#weights");
+  weights.href = metrics.checkpoint;
+  weights.hidden = false;
+  for (const [split, values] of Object.entries(metrics.splits)) {
+    const row = element("tr");
+    row.append(element("td", splitNames[split]));
+    for (const key of ["precision", "recall", "map50", "map50_95"]) {
+      row.append(element("td", (values[key] * 100).toFixed(1) + " %"));
+    }
+    document.querySelector("#metrics").append(row);
+  }
+}
+function drawBox(box, isPrediction, record) {
+  const rectangle = element("div");
+  rectangle.className = isPrediction ? "box prediction" : "box";
+  rectangle.style.color = palette[box.category];
+  const horizontal = pixels => (100 * pixels / (record.width ?? manifest.resolution)) + "%";
+  const vertical = pixels => (100 * pixels / (record.height ?? imageHeight)) + "%";
+  rectangle.style.left = horizontal(box.left);
+  rectangle.style.top = vertical(box.top);
+  rectangle.style.width = horizontal(box.right - box.left);
+  rectangle.style.height = vertical(box.bottom - box.top);
+  const confidence = isPrediction ? " " + Math.round(100 * box.confidence) + "%" : "";
+  rectangle.append(element("span", manifest.classes[box.category] + confidence));
+  return rectangle;
+}
+function picture(record) {
+  const card = element("article");
+  const photo = element("a");
+  photo.href = record.image;
+  photo.className = "photo";
+  if (record.width && record.height) photo.style.setProperty("--frame-ratio", record.width + " / " + record.height);
+  const image = element("img");
+  image.src = display.value === "rgb" ? record.image : record["preview_" + display.value];
+  image.loading = "lazy";
+  image.alt = "Tischszene mit " + record.boxes.map(box => manifest.classes[box.category]).join(", ");
+  photo.append(image);
+  if (display.value === "rgb" && ["truth", "both"].includes(overlays.value)) {
+    for (const box of record.boxes) photo.append(drawBox(box, false, record));
+  }
+  if (display.value === "rgb" && ["prediction", "both"].includes(overlays.value)) {
+    for (const box of predictions[record.image] ?? []) photo.append(drawBox(box, true, record));
+  }
+  const caption = element("div");
+  caption.className = "caption";
+  caption.append(element("strong", record.image.split("/").at(-1).replace(/\.(jpg|png)$/, "")));
+  for (const [mode, label] of [["depth", "Tiefe (PNG)"], ["mask", "Maske (PNG)"]]) {
+    if (!record[mode]) continue;
+    const link = element("a", label);
+    link.href = record[mode];
+    caption.append(link);
+  }
+  if (record.lighting) caption.append(element("small", lights[record.lighting] ?? record.lighting));
+  card.append(photo, caption);
+  return card;
+}
+function refresh() {
+  for (const button of controls.children) button.setAttribute("aria-pressed", String(button.dataset.split === active));
+  overlays.disabled = display.value !== "rgb";
+  const hasPredictions = active !== "train" && Object.keys(predictions).length > 0;
+  for (const option of overlays.options) if (["both", "prediction"].includes(option.value)) option.disabled = !hasPredictions;
+  if (overlays.selectedOptions[0].disabled) overlays.value = "truth";
+  const records = manifest.records.filter(item => item.split === active && (!lighting.value || lighting.value === item.lighting));
+  const start = pageNumber * pageSize;
+  const gallery = document.querySelector("#gallery");
+  gallery.replaceChildren(...records.slice(start, start + pageSize).map(picture));
+  document.querySelector("#page").textContent = records.length === 0 ? "Keine Aufnahmen" : (start + 1) + "–" + Math.min(start + pageSize, records.length) + " von " + records.length;
+  document.querySelector("#previous").disabled = pageNumber === 0;
+  document.querySelector("#next").disabled = start + pageSize >= records.length;
+}
+document.querySelector("#previous").addEventListener("click", () => { pageNumber--; refresh(); });
+document.querySelector("#next").addEventListener("click", () => { pageNumber++; refresh(); });
+lighting.addEventListener("change", () => { pageNumber = 0; refresh(); });
+display.addEventListener("change", refresh);
+overlays.addEventListener("change", refresh);
+refresh();
+</script>
+</body>
+</html>

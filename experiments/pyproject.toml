@@ -37,6 +37,9 @@ include-package-data = true
 [tool.setuptools.dynamic]
 version = {attr = "experiments._version.__version__"}
 
+[tool.setuptools.package-data]
+"experiments.synthetic_perception" = ["report.html", "model_catalog.html", "perception_web/*"]
+
 [dependency-groups]
 workspace = [
     "coraplex",

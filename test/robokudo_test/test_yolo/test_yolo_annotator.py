@@ -13,23 +13,27 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from py_trees.common import Status
-from ultralytics.utils.plotting import colors
-
-import robokudo
 import robokudo.annotators.yolo_annotator
+import torch
+from py_trees.common import Status
 from robokudo.annotators.yolo_annotator import YoloAnnotator
 from robokudo.exceptions import DetectionModelNotConfigured
 from robokudo.types.annotation import Classification
 from robokudo.types.scene import HumanHypothesis, ObjectHypothesis
 from robokudo.utils.annotator_helper import draw_bounding_boxes_from_object_hypotheses
 from robokudo.utils.file_loader import FileLoader
+from typing_extensions import Any  # noqa: UP035
+from ultralytics.engine.results import Masks, Results
+from ultralytics.utils.plotting import colors
+
+import robokudo
+
 from ._black_wall_scene import BlackWallScene
 from ._yolo_mock import (
-    NormalizedBox,
     MockDetection,
     MockDetectionModel,
     MockModelLoader,
+    NormalizedBox,
 )
 
 # %% scene setup
@@ -526,3 +530,36 @@ def test_existing_hypotheses_are_left_alone_unless_enabled(model_loader, scene):
 
     assert len(_hypotheses(annotator)) == 2
     assert existing.annotations == []
+
+
+# %% native instance segmentation
+
+
+def test_a_detector_mask_is_used_for_the_hypothesis(
+    model_loader: MockModelLoader, scene: CupScene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    Carry the native mask into the CAS rather than marking the entire box.
+    """
+    image = scene.color_image()
+    left, top, right, bottom = scene.cup_corners()
+    expected = np.zeros(image.shape[:2], dtype=np.uint8)
+    expected[top : (top + bottom) // 2, left:right] = 1
+    original = model_loader.model.predict
+
+    def segmented_prediction(
+        frame: np.ndarray, *, conf: float, **settings: Any
+    ) -> list[Results]:
+        results = original(frame, conf=conf, **settings)
+        results[0].masks = Masks(torch.from_numpy(expected[None]), frame.shape[:2])
+        return results
+
+    monkeypatch.setattr(model_loader.model, "predict", segmented_prediction)
+    annotator = scene.annotator_in_pipeline(descriptor=scene.descriptor())
+    annotator.setup()
+
+    assert annotator.compute() == Status.SUCCESS
+    assert np.array_equal(
+        _only_hypothesis(annotator).roi.mask,
+        expected[top:bottom, left:right] * YoloAnnotator.mask_foreground,
+    )

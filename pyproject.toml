@@ -178,7 +178,7 @@ krrood_compute_resources = { path = "domain_models/krrood_compute_resources", de
 krrood_synchronization = { path = "domain_models/krrood_synchronization", develop = true }
 
 [tool.setuptools]
-packages = ["cognitive_robot_abstract_machine"]
+packages = ["cognitive_robot_abstract_machine", "cognitive_robot_abstract_machine.dataset_management"]
 package-dir = {"" = "."}
 
 [tool.setuptools.dynamic]

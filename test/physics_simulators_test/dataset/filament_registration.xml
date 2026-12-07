@@ -1,0 +1,8 @@
+<mujoco model="filament registration">
+  <worldbody>
+    <camera name="calibrated" pos="0 0 2" resolution="160 120" sensorsize="0.016 0.012" focalpixel="140 120" principalpixel="20 13"/>
+    <light name="ceiling" pos="0 0 2" dir="0 0 -1" type="directional"/>
+    <geom name="visible" type="box" size="0.1 0.1 0.1" rgba="0.8 0.1 0.1 1"/>
+    <geom name="collision_only" type="box" size="0.05 0.05 0.025" pos="0 0 0.25" group="3"/>
+  </worldbody>
+</mujoco>
