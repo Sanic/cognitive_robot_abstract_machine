@@ -1,0 +1,3858 @@
+{
+  "root_name": "SemanticAnnotation",
+  "note": "Relations say what parts a class can hold. A class marked 'abstract' cannot be given to an object: it is a category, so name one of its subclasses, or compose a new subclass of it where none of them fits. A class marked 'mixin' exists to be built with rather than to name something in a room. A new class is composed by naming a superclass and any of the mixins below.",
+  "classes": [
+    {
+      "name": "HasRootKinematicStructureEntity",
+      "bases": [
+        "SemanticAnnotation"
+      ],
+      "abstract": true,
+      "mixin": true
+    },
+    {
+      "name": "DoubleDoor",
+      "bases": [
+        "SemanticAnnotation"
+      ]
+    },
+    {
+      "name": "Room",
+      "bases": [
+        "SemanticAnnotation"
+      ]
+    },
+    {
+      "name": "HasRootBody",
+      "bases": [
+        "HasRootKinematicStructureEntity"
+      ],
+      "mixin": true
+    },
+    {
+      "name": "HasRootRegion",
+      "bases": [
+        "HasRootKinematicStructureEntity"
+      ],
+      "mixin": true
+    },
+    {
+      "name": "PartWholeRelationship",
+      "bases": [
+        "HasRootKinematicStructureEntity"
+      ],
+      "abstract": true,
+      "mixin": true
+    },
+    {
+      "name": "Kitchen",
+      "bases": [
+        "Room"
+      ]
+    },
+    {
+      "name": "Bedroom",
+      "bases": [
+        "Room"
+      ]
+    },
+    {
+      "name": "Bathroom",
+      "bases": [
+        "Room"
+      ]
+    },
+    {
+      "name": "LivingRoom",
+      "bases": [
+        "Room"
+      ]
+    },
+    {
+      "name": "RoomWithWallsAndDoors",
+      "bases": [
+        "Room"
+      ]
+    },
+    {
+      "name": "HasGraspCandidates",
+      "bases": [
+        "HasRootBody"
+      ],
+      "mixin": true
+    },
+    {
+      "name": "HasApertures",
+      "bases": [
+        "HasRootBody",
+        "PartWholeRelationship"
+      ],
+      "mixin": true,
+      "relations": [
+        {
+          "field": "apertures",
+          "target": "Aperture",
+          "many": true,
+          "removes_geometry": true
+        }
+      ]
+    },
+    {
+      "name": "HasMovableJoint",
+      "bases": [
+        "HasRootBody"
+      ],
+      "abstract": true,
+      "mixin": true
+    },
+    {
+      "name": "IsStorageSpace",
+      "bases": [
+        "HasRootBody"
+      ],
+      "mixin": true
+    },
+    {
+      "name": "Furniture",
+      "bases": [
+        "HasRootBody"
+      ],
+      "abstract": true
+    },
+    {
+      "name": "KitchenIsland",
+      "bases": [
+        "Furniture",
+        "HasRootBody",
+        "HasCabinets",
+        "HasCounterTop",
+        "HasDoors",
+        "HasDrawers"
+      ],
+      "relations": [
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        },
+        {
+          "field": "counter_top",
+          "target": "CounterTop",
+          "many": false
+        },
+        {
+          "field": "cabinets",
+          "target": "Cabinet",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Oven",
+      "bases": [
+        "HasRootBody",
+        "HasDoors",
+        "HasControls",
+        "HasCooktops"
+      ],
+      "relations": [
+        {
+          "field": "cooktops",
+          "target": "Cooktop",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Chair",
+      "bases": [
+        "Furniture",
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Sink",
+      "bases": [
+        "HasRootBody",
+        "HasDrainPipes",
+        "HasFaucets"
+      ],
+      "relations": [
+        {
+          "field": "faucets",
+          "target": "Faucet",
+          "many": true
+        },
+        {
+          "field": "drain_pipes",
+          "target": "DrainPipe",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Decor",
+      "bases": [
+        "HasRootBody"
+      ],
+      "abstract": true
+    },
+    {
+      "name": "Lamp",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "ElectricalDevice",
+      "bases": [
+        "HasRootBody"
+      ],
+      "abstract": true
+    },
+    {
+      "name": "Mirror",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "WallPanel",
+      "bases": [
+        "HasRootBody",
+        "HasControls",
+        "HasDoors",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "GarbageBin",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Drone",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "ProcthorBox",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Houseplant",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "BookFront",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Agent",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "SemanticEnvironmentAnnotation",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Leg",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Cooktop",
+      "bases": [
+        "HasRootBody",
+        "HasControls"
+      ],
+      "relations": [
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Hood",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Toaster",
+      "bases": [
+        "HasRootBody",
+        "HasControls"
+      ],
+      "relations": [
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "CoffeeMachine",
+      "bases": [
+        "HasRootBody",
+        "HasControls"
+      ],
+      "relations": [
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Frame",
+      "bases": [
+        "HasRootBody",
+        "HasDoors",
+        "HasHinges",
+        "HasKnobs",
+        "HasLocks",
+        "HasWindows"
+      ],
+      "relations": [
+        {
+          "field": "windows",
+          "target": "Window",
+          "many": true
+        },
+        {
+          "field": "locks",
+          "target": "Lock",
+          "many": true
+        },
+        {
+          "field": "knobs",
+          "target": "Knob",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Hinge",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Rail",
+      "bases": [
+        "HasRootBody",
+        "HasBlinds",
+        "HasControls",
+        "HasCurtains"
+      ],
+      "relations": [
+        {
+          "field": "curtains",
+          "target": "Curtain",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        },
+        {
+          "field": "blinds",
+          "target": "Blinds",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "ControlPanel",
+      "bases": [
+        "HasRootBody",
+        "HasControls",
+        "HasDoors"
+      ],
+      "relations": [
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "BaseStation",
+      "bases": [
+        "HasRootBody",
+        "HasControls",
+        "HasCables"
+      ],
+      "relations": [
+        {
+          "field": "cables",
+          "target": "Cable",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "FaucetBody",
+      "bases": [
+        "HasRootBody",
+        "HasControls",
+        "HasFaucets"
+      ],
+      "relations": [
+        {
+          "field": "faucets",
+          "target": "Faucet",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "LidFrame",
+      "bases": [
+        "HasRootBody",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Heater",
+      "bases": [
+        "HasRootBody",
+        "HasControls",
+        "HasHeaterValves"
+      ],
+      "relations": [
+        {
+          "field": "heater_valves",
+          "target": "HeaterValve",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Thermometer",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Cable",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Shower",
+      "bases": [
+        "HasRootBody",
+        "HasControls",
+        "HasDoors",
+        "HasDrainPipes",
+        "HasFaucets",
+        "HasHoses",
+        "HasShowerHoses",
+        "HasCarryingShowerValves"
+      ],
+      "relations": [
+        {
+          "field": "shower_valves",
+          "target": "ShowerValve",
+          "many": true
+        },
+        {
+          "field": "shower_hoses",
+          "target": "ShowerHose",
+          "many": true
+        },
+        {
+          "field": "hoses",
+          "target": "Hose",
+          "many": true
+        },
+        {
+          "field": "faucets",
+          "target": "Faucet",
+          "many": true
+        },
+        {
+          "field": "drain_pipes",
+          "target": "DrainPipe",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "ShowerHead",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "ShowerHose",
+      "bases": [
+        "HasRootBody",
+        "HasShowerHeads"
+      ],
+      "relations": [
+        {
+          "field": "shower_heads",
+          "target": "ShowerHead",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "ShowerValve",
+      "bases": [
+        "HasRootBody",
+        "HasControls",
+        "HasShowerHoses"
+      ],
+      "relations": [
+        {
+          "field": "shower_hoses",
+          "target": "ShowerHose",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "ShowerHeadHolder",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Hose",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "DrainPipe",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Toilet",
+      "bases": [
+        "HasRootBody",
+        "HasBackplates",
+        "HasLids",
+        "HasToiletFlushes",
+        "HasToiletSeats"
+      ],
+      "relations": [
+        {
+          "field": "toilet_seats",
+          "target": "ToiletSeat",
+          "many": true
+        },
+        {
+          "field": "toilet_flushes",
+          "target": "ToiletFlush",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Bathtub",
+      "bases": [
+        "HasRootBody",
+        "HasFaucets",
+        "HasShowers"
+      ],
+      "relations": [
+        {
+          "field": "showers",
+          "target": "Shower",
+          "many": true
+        },
+        {
+          "field": "faucets",
+          "target": "Faucet",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Dispenser",
+      "bases": [
+        "HasRootBody",
+        "HasButtons",
+        "HasCaps",
+        "HasPumps"
+      ],
+      "relations": [
+        {
+          "field": "pumps",
+          "target": "Pump",
+          "many": true
+        },
+        {
+          "field": "caps",
+          "target": "Cap",
+          "many": true
+        },
+        {
+          "field": "buttons",
+          "target": "Button",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Tabletop",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "DoorAttachment",
+      "bases": [
+        "HasRootBody"
+      ]
+    },
+    {
+      "name": "Aperture",
+      "bases": [
+        "HasRootRegion"
+      ]
+    },
+    {
+      "name": "Level",
+      "bases": [
+        "HasRootRegion"
+      ]
+    },
+    {
+      "name": "HasDrawers",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasShelfLayers",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "shelf_layers",
+          "target": "ShelfLayer",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasDoors",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasRim",
+      "bases": [
+        "HasPinchableWall",
+        "PartWholeRelationship"
+      ],
+      "mixin": true,
+      "relations": [
+        {
+          "field": "rim",
+          "target": "Rim",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "HasHandles",
+      "bases": [
+        "HasGraspCandidates",
+        "PartWholeRelationship"
+      ],
+      "mixin": true,
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasLegs",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "legs",
+          "target": "Leg",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasSink",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "sink",
+          "target": "Sink",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "HasCabinets",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "cabinets",
+          "target": "Cabinet",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCounterTop",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "counter_top",
+          "target": "CounterTop",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "HasBlinds",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "blinds",
+          "target": "Blinds",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasButtons",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "buttons",
+          "target": "Button",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCaps",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "caps",
+          "target": "Cap",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCarryingHoses",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "hoses",
+          "target": "Hose",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCarryingShowerValves",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "shower_valves",
+          "target": "ShowerValve",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasControls",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCooktops",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "cooktops",
+          "target": "Cooktop",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCurtains",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "curtains",
+          "target": "Curtain",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasDrainPipes",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "drain_pipes",
+          "target": "DrainPipe",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasFaucetSpouts",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "faucet_spouts",
+          "target": "FaucetSpout",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasFaucets",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "faucets",
+          "target": "Faucet",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasHeaterValves",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "heater_valves",
+          "target": "HeaterValve",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasHinges",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasHoses",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "hoses",
+          "target": "Hose",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasKnobs",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "knobs",
+          "target": "Knob",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasLidFrames",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "lid_frames",
+          "target": "LidFrame",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasLids",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasLocks",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "locks",
+          "target": "Lock",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasPowerSockets",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "power_sockets",
+          "target": "PowerSocket",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasPumps",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "pumps",
+          "target": "Pump",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasShowerHeads",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "shower_heads",
+          "target": "ShowerHead",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasShowerHoses",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "shower_hoses",
+          "target": "ShowerHose",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasShowers",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "showers",
+          "target": "Shower",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasSinks",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasSwitches",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "switches",
+          "target": "Switch",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasThermostats",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "thermostats",
+          "target": "Thermostat",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasToiletFlushes",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "toilet_flushes",
+          "target": "ToiletFlush",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasToiletSeats",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "toilet_seats",
+          "target": "ToiletSeat",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasWheels",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasWindows",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "windows",
+          "target": "Window",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasBackplates",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCables",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "cables",
+          "target": "Cable",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCarryingCables",
+      "bases": [
+        "PartWholeRelationship"
+      ],
+      "abstract": true,
+      "mixin": true,
+      "relations": [
+        {
+          "field": "cables",
+          "target": "Cable",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasPinchableWall",
+      "bases": [
+        "HasGraspCandidates"
+      ],
+      "mixin": true
+    },
+    {
+      "name": "Handle",
+      "bases": [
+        "HasGraspCandidates",
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "Container",
+      "bases": [
+        "HasGraspCandidates",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Cookware",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Tableware",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Statue",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Food",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Cloth",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Book",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Pencil",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Pen",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "ShapeSortingPiece",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Baseball",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Parcel",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Tool",
+      "bases": [
+        "HasGraspCandidates"
+      ],
+      "abstract": true
+    },
+    {
+      "name": "Knob",
+      "bases": [
+        "HasGraspCandidates",
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "KeyCard",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Clothing",
+      "bases": [
+        "HasGraspCandidates"
+      ]
+    },
+    {
+      "name": "Wall",
+      "bases": [
+        "HasApertures"
+      ],
+      "relations": [
+        {
+          "field": "apertures",
+          "target": "Aperture",
+          "many": true,
+          "removes_geometry": true
+        }
+      ]
+    },
+    {
+      "name": "Door",
+      "bases": [
+        "HasHandles",
+        "HasMovableJoint",
+        "HasControls",
+        "HasBackplates",
+        "HasKnobs",
+        "HasLocks",
+        "HasWindows"
+      ],
+      "relations": [
+        {
+          "field": "windows",
+          "target": "Window",
+          "many": true
+        },
+        {
+          "field": "locks",
+          "target": "Lock",
+          "many": true
+        },
+        {
+          "field": "knobs",
+          "target": "Knob",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "entry_way",
+          "target": "EntryWay",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "bases": [
+        "Furniture",
+        "HasCaseAsRootBody",
+        "HasHandles",
+        "HasMovableJoint",
+        "HasKnobs"
+      ],
+      "relations": [
+        {
+          "field": "knobs",
+          "target": "Knob",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Elevator",
+      "bases": [
+        "HasCaseAsRootBody",
+        "HasDoors",
+        "HasMovableJoint"
+      ],
+      "relations": [
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Lid",
+      "bases": [
+        "Cookware",
+        "HasMovableJoint",
+        "HasHandles"
+      ],
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Cap",
+      "bases": [
+        "HasMovableJoint",
+        "HasPumps"
+      ],
+      "relations": [
+        {
+          "field": "pumps",
+          "target": "Pump",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Window",
+      "bases": [
+        "HasMovableJoint",
+        "HasBlinds",
+        "HasHandles",
+        "HasBackplates",
+        "HasKnobs"
+      ],
+      "relations": [
+        {
+          "field": "knobs",
+          "target": "Knob",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "blinds",
+          "target": "Blinds",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Blinds",
+      "bases": [
+        "HasMovableJoint",
+        "HasControls"
+      ],
+      "relations": [
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Curtain",
+      "bases": [
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "Control",
+      "bases": [
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "Lock",
+      "bases": [
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "HeaterValve",
+      "bases": [
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "Thermostat",
+      "bases": [
+        "ElectricalDevice",
+        "HasMovableJoint",
+        "HasControls"
+      ],
+      "relations": [
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Faucet",
+      "bases": [
+        "HasMovableJoint",
+        "HasControls",
+        "HasFaucetSpouts",
+        "HasHandles",
+        "HasCarryingHoses",
+        "HasShowerHoses"
+      ],
+      "relations": [
+        {
+          "field": "shower_hoses",
+          "target": "ShowerHose",
+          "many": true
+        },
+        {
+          "field": "hoses",
+          "target": "Hose",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "faucet_spouts",
+          "target": "FaucetSpout",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "FaucetSpout",
+      "bases": [
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "ToiletSeat",
+      "bases": [
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "ToiletFlush",
+      "bases": [
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "Pump",
+      "bases": [
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "Wheel",
+      "bases": [
+        "HasMovableJoint"
+      ]
+    },
+    {
+      "name": "HasSupportingSurface",
+      "bases": [
+        "IsStorageSpace"
+      ],
+      "mixin": true
+    },
+    {
+      "name": "Microwave",
+      "bases": [
+        "IsStorageSpace",
+        "HasDoors",
+        "HasControls"
+      ],
+      "relations": [
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Table",
+      "bases": [
+        "Furniture",
+        "HasSupportingSurface"
+      ]
+    },
+    {
+      "name": "CounterTop",
+      "bases": [
+        "Furniture",
+        "HasSupportingSurface",
+        "HasSink",
+        "HasCooktops"
+      ],
+      "relations": [
+        {
+          "field": "cooktops",
+          "target": "Cooktop",
+          "many": true
+        },
+        {
+          "field": "sink",
+          "target": "Sink",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "Cabinet",
+      "bases": [
+        "Furniture",
+        "HasCaseAsRootBody",
+        "HasDoors",
+        "HasDrawers",
+        "HasBackplates",
+        "HasHandles",
+        "HasHinges",
+        "HasLids",
+        "HasSinks",
+        "HasWheels"
+      ],
+      "relations": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        },
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "TrashCan",
+      "bases": [
+        "HasCaseAsRootBody",
+        "Furniture",
+        "HasControls",
+        "HasLids",
+        "HasLidFrames"
+      ],
+      "relations": [
+        {
+          "field": "lid_frames",
+          "target": "LidFrame",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Bed",
+      "bases": [
+        "Furniture"
+      ]
+    },
+    {
+      "name": "Sofa",
+      "bases": [
+        "Furniture",
+        "HasSupportingSurface"
+      ]
+    },
+    {
+      "name": "OfficeChair",
+      "bases": [
+        "Chair"
+      ]
+    },
+    {
+      "name": "Armchair",
+      "bases": [
+        "Chair"
+      ]
+    },
+    {
+      "name": "WallDecor",
+      "bases": [
+        "Decor"
+      ]
+    },
+    {
+      "name": "PowerSocket",
+      "bases": [
+        "ElectricalDevice",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "PowerStrip",
+      "bases": [
+        "ElectricalDevice",
+        "HasSwitches"
+      ],
+      "relations": [
+        {
+          "field": "switches",
+          "target": "Switch",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "ElectricalPanel",
+      "bases": [
+        "ElectricalDevice",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Blender",
+      "bases": [
+        "ElectricalDevice",
+        "HasControls"
+      ],
+      "relations": [
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Fan",
+      "bases": [
+        "ElectricalDevice",
+        "HasSwitches"
+      ],
+      "relations": [
+        {
+          "field": "switches",
+          "target": "Switch",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Fryer",
+      "bases": [
+        "ElectricalDevice",
+        "HasButtons"
+      ],
+      "relations": [
+        {
+          "field": "buttons",
+          "target": "Button",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Multicooker",
+      "bases": [
+        "ElectricalDevice",
+        "HasControls",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Intercom",
+      "bases": [
+        "ElectricalDevice"
+      ]
+    },
+    {
+      "name": "Telephone",
+      "bases": [
+        "ElectricalDevice",
+        "HasCarryingCables"
+      ],
+      "relations": [
+        {
+          "field": "cables",
+          "target": "Cable",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Printer",
+      "bases": [
+        "ElectricalDevice",
+        "HasDrawers"
+      ],
+      "relations": [
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Projector",
+      "bases": [
+        "ElectricalDevice",
+        "HasSwitches"
+      ],
+      "relations": [
+        {
+          "field": "switches",
+          "target": "Switch",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "VacuumCleaner",
+      "bases": [
+        "ElectricalDevice",
+        "HasButtons",
+        "HasSwitches"
+      ],
+      "relations": [
+        {
+          "field": "switches",
+          "target": "Switch",
+          "many": true
+        },
+        {
+          "field": "buttons",
+          "target": "Button",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "WaterHeater",
+      "bases": [
+        "ElectricalDevice",
+        "HasControls",
+        "HasCables"
+      ],
+      "relations": [
+        {
+          "field": "cables",
+          "target": "Cable",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Human",
+      "bases": [
+        "Agent"
+      ]
+    },
+    {
+      "name": "EntryWay",
+      "bases": [
+        "Aperture"
+      ]
+    },
+    {
+      "name": "GroundFloor",
+      "bases": [
+        "Level"
+      ]
+    },
+    {
+      "name": "FirstFloor",
+      "bases": [
+        "Level"
+      ]
+    },
+    {
+      "name": "SecondFloor",
+      "bases": [
+        "Level"
+      ]
+    },
+    {
+      "name": "Desk",
+      "bases": [
+        "Table",
+        "HasLegs",
+        "HasCabinets",
+        "HasDoors",
+        "HasDrawers"
+      ],
+      "relations": [
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        },
+        {
+          "field": "cabinets",
+          "target": "Cabinet",
+          "many": true
+        },
+        {
+          "field": "legs",
+          "target": "Leg",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Shelf",
+      "bases": [
+        "Cabinet",
+        "HasShelfLayers"
+      ],
+      "relations": [
+        {
+          "field": "shelf_layers",
+          "target": "ShelfLayer",
+          "many": true
+        },
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        },
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "SideTable",
+      "bases": [
+        "Table",
+        "HasDoors"
+      ],
+      "relations": [
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Cup",
+      "bases": [
+        "HasHandles",
+        "HasRim",
+        "DrinkingContainer"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "rim",
+          "target": "Rim",
+          "many": false
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Mug",
+      "bases": [
+        "HasHandles",
+        "HasRim",
+        "DrinkingContainer"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "rim",
+          "target": "Rim",
+          "many": false
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Bowl",
+      "bases": [
+        "HasRim",
+        "HasSupportingSurface",
+        "Container",
+        "Tableware"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "rim",
+          "target": "Rim",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "WashingMachine",
+      "bases": [
+        "Cabinet",
+        "HasControls",
+        "HasHandles"
+      ],
+      "relations": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        },
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Bottle",
+      "bases": [
+        "Container",
+        "HasCaps",
+        "HasHandles"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "caps",
+          "target": "Cap",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Pot",
+      "bases": [
+        "CookingContainer",
+        "HasHandles"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Kettle",
+      "bases": [
+        "CookingContainer",
+        "HasControls",
+        "HasHandles",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Cutlery",
+      "bases": [
+        "HasHandles",
+        "Tableware"
+      ],
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "ToolWithHandle",
+      "bases": [
+        "Tool",
+        "HasHandles"
+      ],
+      "abstract": true,
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Backplate",
+      "bases": [
+        "HasHandles",
+        "HasLocks",
+        "HasKnobs",
+        "HasControls",
+        "HasPowerSockets",
+        "HasThermostats",
+        "HasToiletFlushes",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "toilet_flushes",
+          "target": "ToiletFlush",
+          "many": true
+        },
+        {
+          "field": "thermostats",
+          "target": "Thermostat",
+          "many": true
+        },
+        {
+          "field": "power_sockets",
+          "target": "PowerSocket",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        },
+        {
+          "field": "knobs",
+          "target": "Knob",
+          "many": true
+        },
+        {
+          "field": "locks",
+          "target": "Lock",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "CoffeeCan",
+      "bases": [
+        "Container",
+        "HasHandles"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "DiningTable",
+      "bases": [
+        "Table",
+        "HasLegs"
+      ],
+      "relations": [
+        {
+          "field": "legs",
+          "target": "Leg",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Wardrobe",
+      "bases": [
+        "Cabinet",
+        "HasHinges"
+      ],
+      "relations": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        },
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "StorageBox",
+      "bases": [
+        "Container",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Suitcase",
+      "bases": [
+        "Container",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Jug",
+      "bases": [
+        "Container",
+        "HasLids"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Rim",
+      "bases": [
+        "HasPinchableWall"
+      ]
+    },
+    {
+      "name": "DrinkingContainer",
+      "bases": [
+        "Container",
+        "Tableware"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "CookingContainer",
+      "bases": [
+        "Container",
+        "Cookware"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "SaltContainer",
+      "bases": [
+        "Container"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Vase",
+      "bases": [
+        "Container"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "PouringCup",
+      "bases": [
+        "Tool",
+        "Container"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Plate",
+      "bases": [
+        "HasSupportingSurface",
+        "Tableware"
+      ]
+    },
+    {
+      "name": "TunaCan",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "Bread",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "CheezeIt",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "Pringles",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "GelatinBox",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "TomatoSoup",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "Candy",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "Noodles",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "Cereal",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "Milk",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "Produce",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "Salt",
+      "bases": [
+        "Food"
+      ]
+    },
+    {
+      "name": "Sponge",
+      "bases": [
+        "Tool"
+      ]
+    },
+    {
+      "name": "DoorWithType",
+      "bases": [
+        "Door"
+      ],
+      "relations": [
+        {
+          "field": "windows",
+          "target": "Window",
+          "many": true
+        },
+        {
+          "field": "locks",
+          "target": "Lock",
+          "many": true
+        },
+        {
+          "field": "knobs",
+          "target": "Knob",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "entry_way",
+          "target": "EntryWay",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "PanLid",
+      "bases": [
+        "Lid"
+      ],
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "PotLid",
+      "bases": [
+        "Lid"
+      ],
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Switch",
+      "bases": [
+        "Control"
+      ]
+    },
+    {
+      "name": "Button",
+      "bases": [
+        "Control"
+      ]
+    },
+    {
+      "name": "Pedal",
+      "bases": [
+        "Control"
+      ]
+    },
+    {
+      "name": "HasCaseAsRootBody",
+      "bases": [
+        "HasSupportingSurface"
+      ],
+      "mixin": true
+    },
+    {
+      "name": "ShelfLayer",
+      "bases": [
+        "HasSupportingSurface"
+      ]
+    },
+    {
+      "name": "Floor",
+      "bases": [
+        "HasSupportingSurface"
+      ]
+    },
+    {
+      "name": "CoffeeTable",
+      "bases": [
+        "Table"
+      ]
+    },
+    {
+      "name": "Dishwasher",
+      "bases": [
+        "Cabinet"
+      ],
+      "relations": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        },
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Fridge",
+      "bases": [
+        "Cabinet"
+      ],
+      "relations": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        },
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "TumbleDryer",
+      "bases": [
+        "Cabinet"
+      ],
+      "relations": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        },
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Dresser",
+      "bases": [
+        "Cabinet"
+      ],
+      "relations": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        },
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Cupboard",
+      "bases": [
+        "Cabinet"
+      ],
+      "relations": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        },
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        },
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        },
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        },
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Poster",
+      "bases": [
+        "WallDecor"
+      ]
+    },
+    {
+      "name": "SoapBottle",
+      "bases": [
+        "Bottle"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "caps",
+          "target": "Cap",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "WineBottle",
+      "bases": [
+        "Bottle"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "caps",
+          "target": "Cap",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "MustardBottle",
+      "bases": [
+        "Bottle"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "caps",
+          "target": "Cap",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "SprayBottle",
+      "bases": [
+        "Bottle"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        },
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        },
+        {
+          "field": "caps",
+          "target": "Cap",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Fork",
+      "bases": [
+        "Cutlery"
+      ],
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Knife",
+      "bases": [
+        "Cutlery"
+      ],
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Spoon",
+      "bases": [
+        "Cutlery"
+      ],
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Whisk",
+      "bases": [
+        "ToolWithHandle"
+      ],
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "CuttingKnife",
+      "bases": [
+        "ToolWithHandle"
+      ],
+      "relations": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Pan",
+      "bases": [
+        "CookingContainer"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "SaltPepperShaker",
+      "bases": [
+        "SaltContainer"
+      ],
+      "relations": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "Fruit",
+      "bases": [
+        "Produce"
+      ]
+    },
+    {
+      "name": "Vegetable",
+      "bases": [
+        "Produce"
+      ]
+    },
+    {
+      "name": "Tomato",
+      "bases": [
+        "Fruit"
+      ]
+    },
+    {
+      "name": "Apple",
+      "bases": [
+        "Fruit"
+      ]
+    },
+    {
+      "name": "Banana",
+      "bases": [
+        "Fruit"
+      ]
+    },
+    {
+      "name": "Orange",
+      "bases": [
+        "Fruit"
+      ]
+    },
+    {
+      "name": "Lettuce",
+      "bases": [
+        "Vegetable"
+      ]
+    },
+    {
+      "name": "Carrot",
+      "bases": [
+        "Vegetable"
+      ]
+    },
+    {
+      "name": "Potato",
+      "bases": [
+        "Vegetable"
+      ]
+    }
+  ],
+  "part_whole_mixins": [
+    {
+      "name": "HasApertures",
+      "introduces": [
+        {
+          "field": "apertures",
+          "target": "Aperture",
+          "many": true,
+          "removes_geometry": true
+        }
+      ]
+    },
+    {
+      "name": "HasDrawers",
+      "introduces": [
+        {
+          "field": "drawers",
+          "target": "Drawer",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasShelfLayers",
+      "introduces": [
+        {
+          "field": "shelf_layers",
+          "target": "ShelfLayer",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasDoors",
+      "introduces": [
+        {
+          "field": "doors",
+          "target": "Door",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasRim",
+      "introduces": [
+        {
+          "field": "rim",
+          "target": "Rim",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "HasHandles",
+      "introduces": [
+        {
+          "field": "handles",
+          "target": "Handle",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasLegs",
+      "introduces": [
+        {
+          "field": "legs",
+          "target": "Leg",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasSink",
+      "introduces": [
+        {
+          "field": "sink",
+          "target": "Sink",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "HasCabinets",
+      "introduces": [
+        {
+          "field": "cabinets",
+          "target": "Cabinet",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCounterTop",
+      "introduces": [
+        {
+          "field": "counter_top",
+          "target": "CounterTop",
+          "many": false
+        }
+      ]
+    },
+    {
+      "name": "HasBlinds",
+      "introduces": [
+        {
+          "field": "blinds",
+          "target": "Blinds",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasButtons",
+      "introduces": [
+        {
+          "field": "buttons",
+          "target": "Button",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCaps",
+      "introduces": [
+        {
+          "field": "caps",
+          "target": "Cap",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCarryingHoses",
+      "introduces": [
+        {
+          "field": "hoses",
+          "target": "Hose",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCarryingShowerValves",
+      "introduces": [
+        {
+          "field": "shower_valves",
+          "target": "ShowerValve",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasControls",
+      "introduces": [
+        {
+          "field": "controls",
+          "target": "Control",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCooktops",
+      "introduces": [
+        {
+          "field": "cooktops",
+          "target": "Cooktop",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCurtains",
+      "introduces": [
+        {
+          "field": "curtains",
+          "target": "Curtain",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasDrainPipes",
+      "introduces": [
+        {
+          "field": "drain_pipes",
+          "target": "DrainPipe",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasFaucetSpouts",
+      "introduces": [
+        {
+          "field": "faucet_spouts",
+          "target": "FaucetSpout",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasFaucets",
+      "introduces": [
+        {
+          "field": "faucets",
+          "target": "Faucet",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasHeaterValves",
+      "introduces": [
+        {
+          "field": "heater_valves",
+          "target": "HeaterValve",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasHinges",
+      "introduces": [
+        {
+          "field": "hinges",
+          "target": "Hinge",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasHoses",
+      "introduces": [
+        {
+          "field": "hoses",
+          "target": "Hose",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasKnobs",
+      "introduces": [
+        {
+          "field": "knobs",
+          "target": "Knob",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasLidFrames",
+      "introduces": [
+        {
+          "field": "lid_frames",
+          "target": "LidFrame",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasLids",
+      "introduces": [
+        {
+          "field": "lids",
+          "target": "Lid",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasLocks",
+      "introduces": [
+        {
+          "field": "locks",
+          "target": "Lock",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasPowerSockets",
+      "introduces": [
+        {
+          "field": "power_sockets",
+          "target": "PowerSocket",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasPumps",
+      "introduces": [
+        {
+          "field": "pumps",
+          "target": "Pump",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasShowerHeads",
+      "introduces": [
+        {
+          "field": "shower_heads",
+          "target": "ShowerHead",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasShowerHoses",
+      "introduces": [
+        {
+          "field": "shower_hoses",
+          "target": "ShowerHose",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasShowers",
+      "introduces": [
+        {
+          "field": "showers",
+          "target": "Shower",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasSinks",
+      "introduces": [
+        {
+          "field": "sinks",
+          "target": "Sink",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasSwitches",
+      "introduces": [
+        {
+          "field": "switches",
+          "target": "Switch",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasThermostats",
+      "introduces": [
+        {
+          "field": "thermostats",
+          "target": "Thermostat",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasToiletFlushes",
+      "introduces": [
+        {
+          "field": "toilet_flushes",
+          "target": "ToiletFlush",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasToiletSeats",
+      "introduces": [
+        {
+          "field": "toilet_seats",
+          "target": "ToiletSeat",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasWheels",
+      "introduces": [
+        {
+          "field": "wheels",
+          "target": "Wheel",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasWindows",
+      "introduces": [
+        {
+          "field": "windows",
+          "target": "Window",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasBackplates",
+      "introduces": [
+        {
+          "field": "backplates",
+          "target": "Backplate",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCables",
+      "introduces": [
+        {
+          "field": "cables",
+          "target": "Cable",
+          "many": true
+        }
+      ]
+    },
+    {
+      "name": "HasCarryingCables",
+      "introduces": [
+        {
+          "field": "cables",
+          "target": "Cable",
+          "many": true
+        }
+      ]
+    }
+  ]
+}

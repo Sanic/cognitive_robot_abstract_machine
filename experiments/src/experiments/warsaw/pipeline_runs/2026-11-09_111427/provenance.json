@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-11-09T10:14:28.866471+00:00",
+  "command": [
+    "-c"
+  ],
+  "settings": {
+    "scene_directory": "/home/pmania/libs/cognitive_robot_abstract_machine2/experiments/src/experiments/warsaw/dataset/kitchen1_meshes_out_20260910",
+    "model": "qwen/qwen3.8-27b",
+    "render_sizes": {
+      "kept": [
+        1024,
+        768
+      ],
+      "deciding": null
+    },
+    "viewpoint_choice": "alone",
+    "kept_viewpoints": [
+      "front_left",
+      "back_right"
+    ],
+    "group_size": 8,
+    "settle_classes_by_label": true,
+    "defer_new_classes": true,
+    "nearest": 5,
+    "largest_gap_to_a_whole": 0.1,
+    "confirm_wholes_within_the_gap": false,
+    "corrections": 1,
+    "presence_penalty": 1.0,
+    "maximum_answer_tokens": 4096,
+    "headless": false,
+    "persist": true,
+    "ask_about_the_ontology": false,
+    "amend_the_ontology": false,
+    "ignore_amendments": false,
+    "describe_the_classes": false,
+    "show_the_pictures": true,
+    "settle_the_superclass": false,
+    "show_the_contested_faces": true,
+    "skip_classes_that_name_a_category": true,
+    "skip_classes_a_body_cannot_make": false,
+    "make_a_region_where_a_class_needs_one": false,
+    "runs_directory": "/home/pmania/libs/cognitive_robot_abstract_machine2/experiments/src/experiments/warsaw/pipeline_runs",
+    "repository": "/home/pmania/libs/cognitive_robot_abstract_machine2"
+  },
+  "inputs": [
+    {
+      "path": "mesh_all_classes.ply",
+      "bytes": 614289407,
+      "sha256": "b1ffe7928409a4dfd4ac776720ef6af1e75b521148e9509973cf046e66886125"
+    }
+  ],
+  "python": {
+    "version": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "executable": "/home/pmania/venvs/cram-env2/bin/python",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "source": {
+    "repository": "/home/pmania/libs/cognitive_robot_abstract_machine2",
+    "commit": "fdfed711733d9f769320f240f66f64ac9dcc6a01",
+    "dirty": true,
+    "status": [
+      "?? scripts/cramployer/"
+    ],
+    "patch_sha256": "31cb5d535cb0b95cd9c9c297bf93f3848b43994df585c964989657c449715e65"
+  }
+}

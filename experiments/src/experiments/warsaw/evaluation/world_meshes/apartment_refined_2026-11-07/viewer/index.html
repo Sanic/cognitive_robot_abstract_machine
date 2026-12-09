@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World label inspector</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+  <header>
+    <div><span class="eyebrow">SEMANTIC DIGITAL TWIN</span><h1>World label inspector</h1></div>
+    <label class="button">Open export folder<input id="folder" type="file" webkitdirectory multiple hidden></label>
+  </header>
+  <main>
+    <aside>
+      <section>
+        <h2>Labels <span id="label-count" class="muted"></span></h2>
+        <input id="search" type="search" placeholder="Find a class…" aria-label="Search labels">
+        <div class="navigation"><button id="previous" aria-label="Previous label">← Previous</button><button id="next" aria-label="Next label">Next →</button></div>
+        <div id="labels" role="listbox" aria-label="Semantic classes"></div>
+      </section>
+      <section>
+        <h2>Highlight membership</h2>
+        <label class="toggle"><input id="direct" type="checkbox" checked><span class="dot direct"></span>Directly labelled <b id="direct-count">0</b></label>
+        <label class="toggle"><input id="context" type="checkbox"><span class="dot context"></span>Carrying label as context <b id="context-count">0</b></label>
+        <p class="hint">Context means the body belongs to an annotated whole. It does not make that label the body’s own class.</p>
+        <p class="hint">Bright highlights show through surrounding geometry. Dark outlines keep the highlighted shapes readable.</p>
+        <label class="toggle"><input id="isolate" type="checkbox">Hide unrelated objects</label>
+        <label class="toggle">Background opacity <input id="opacity" type="range" min="0" max="1" value="0.16" step="0.02"></label>
+        <div class="navigation"><button id="fit">Fit highlighted</button><button id="reset">Show whole world</button></div>
+      </section>
+      <section class="objects-section"><h2>Related objects <span id="object-count" class="muted"></span></h2><div id="objects"></div></section>
+    </aside>
+    <div id="viewport">
+      <div id="scene-heading"><strong id="selected-label">Open a world export</strong><span id="scene-name">Choose a folder containing manifest.json and scene.glb</span></div>
+      <div id="legend"><span><i class="dot direct"></i> Direct</span><span><i class="dot context"></i> Context</span><span><i class="dot selected"></i> Selected object</span></div>
+      <div id="details" hidden></div>
+      <div id="status" role="status" aria-live="polite">Ready to load an export.</div>
+      <div id="controls-hint">Drag to orbit · Right drag to pan · Scroll to zoom · Click an object to inspect</div>
+    </div>
+  </main>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,6598 @@
+{
+  "schema_version": 2,
+  "scene": "scene.glb",
+  "labeled_mesh": "mesh.npz",
+  "body_mesh_directory": "bodies",
+  "mesh_coordinate_frame": "world_root",
+  "base_frame": "__semantic_digital_twin_world__",
+  "bodies": [
+    {
+      "id": 0,
+      "name": "apartment/apartment_root",
+      "source_id": "93c8fb20-cda7-420d-b61d-93c3a62d1b21",
+      "parent_id": null,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/apartment_root",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 1,
+      "name": "apartment/table_area_main",
+      "source_id": "01ecba39-12ae-4ece-a9ff-d46be4fcd73d",
+      "parent_id": 0,
+      "direct_semantic_annotation_ids": [
+        31
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/table_area_main",
+      "geometry_name": "body_1",
+      "mesh_file": "bodies/000001_apartment_table_area_main.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 296,
+      "face_count": 396,
+      "world_transform": [
+        [
+          0.0007963267107332633,
+          -0.9999996829318346,
+          0.0,
+          5.0
+        ],
+        [
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.0,
+          4.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "name": "apartment/kitchen_root",
+      "source_id": "f47d35e6-4f79-4d4a-b1c1-9c33783767b3",
+      "parent_id": 0,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/kitchen_root",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.03
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.005
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "name": "apartment/side_B",
+      "source_id": "5cada4a9-d8a2-4421-b423-6671875edcfc",
+      "parent_id": 2,
+      "direct_semantic_annotation_ids": [
+        89
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/side_B",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.004301531222664744,
+          0.0,
+          2.95311597103404
+        ],
+        [
+          0.004301531222664744,
+          -0.9999907483717739,
+          0.0,
+          4.45626217550017
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.114101214659356
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "name": "apartment/island_back",
+      "source_id": "583d96f8-fd20-4ee0-afbb-e629da552404",
+      "parent_id": 3,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        89
+      ],
+      "node_name": "apartment/island_back",
+      "geometry_name": "body_4",
+      "mesh_file": "bodies/000004_apartment_island_back.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.0007963193434145892,
+          -0.004301531222664743,
+          -0.999990431306542,
+          2.973960470229344
+        ],
+        [
+          3.4254242096606644e-06,
+          -0.9999907483717739,
+          0.00430152985878613,
+          2.6862705931736572
+        ],
+        [
+          -0.9999996829318346,
+          3.834197523800874e-19,
+          0.0007963267107332633,
+          0.46383071000007803
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "name": "apartment/useless_underbar_b",
+      "source_id": "e36b077a-c7a0-4cd8-a254-3357e831a050",
+      "parent_id": 3,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        89
+      ],
+      "node_name": "apartment/useless_underbar_b",
+      "geometry_name": "body_5",
+      "mesh_file": "bodies/000005_apartment_useless_underbar_b.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.004301531222664743,
+          0.0,
+          2.3413191875593355
+        ],
+        [
+          0.004301531222664743,
+          -0.9999907483717739,
+          0.0,
+          2.687982878492816
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.069518134516771
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "name": "apartment/island_countertop",
+      "source_id": "ba55e0a7-e499-41fc-88e3-f8c886000e3c",
+      "parent_id": 3,
+      "direct_semantic_annotation_ids": [
+        18
+      ],
+      "context_semantic_annotation_ids": [
+        89
+      ],
+      "node_name": "apartment/island_countertop",
+      "geometry_name": "body_6",
+      "mesh_file": "bodies/000006_apartment_island_countertop.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 30,
+      "face_count": 60,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.004301531222664743,
+          0.0,
+          2.8030752718433707
+        ],
+        [
+          0.004301531222664743,
+          -0.9999907483717739,
+          0.0,
+          2.6547155531768274
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.913624451883047
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 7,
+      "name": "apartment/island_waterfall_right",
+      "source_id": "c33f2537-e833-4c01-b5dc-9eaca1ed798c",
+      "parent_id": 6,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        18,
+        89
+      ],
+      "node_name": "apartment/island_waterfall_right",
+      "geometry_name": "body_7",
+      "mesh_file": "bodies/000007_apartment_island_waterfall_right.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.0050978492022007195,
+          0.0007963163631702821,
+          -0.9999866888182869,
+          2.626786888817391
+        ],
+        [
+          -0.9999870058823324,
+          -4.05955348700269e-06,
+          0.005097847585835025,
+          1.1126118217281271
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.46482144511435797
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 8,
+      "name": "apartment/island_waterfall_left",
+      "source_id": "ffce045f-d35b-4412-8e27-6d0c116b958d",
+      "parent_id": 6,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        18,
+        89
+      ],
+      "node_name": "apartment/island_waterfall_left",
+      "geometry_name": "body_8",
+      "mesh_file": "bodies/000008_apartment_island_waterfall_left.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.0050978492022007195,
+          0.0007963163631702821,
+          -0.9999866888182869,
+          2.640346576847042
+        ],
+        [
+          -0.9999870058823324,
+          -4.05955348700269e-06,
+          0.005097847585835025,
+          4.264875952466866
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.46482144511435797
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 9,
+      "name": "apartment/sink",
+      "source_id": "c07490f8-5343-49b8-a1fc-508a9982b23b",
+      "parent_id": 6,
+      "direct_semantic_annotation_ids": [
+        71
+      ],
+      "context_semantic_annotation_ids": [
+        18,
+        89
+      ],
+      "node_name": "apartment/sink",
+      "geometry_name": "body_9",
+      "mesh_file": "bodies/000009_apartment_sink.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 330,
+      "face_count": 660,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.0043015312226647425,
+          0.0,
+          2.5893884720910165
+        ],
+        [
+          0.0043015312226647425,
+          -0.9999907483717739,
+          0.0,
+          3.359962871498416
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8754150678379029
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 10,
+      "name": "apartment/tap_body",
+      "source_id": "5590d241-82da-4ddc-9de6-e83cc8a289a7",
+      "parent_id": 9,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        18,
+        71,
+        89
+      ],
+      "node_name": "apartment/tap_body",
+      "geometry_name": "body_10",
+      "mesh_file": "bodies/000010_apartment_tap_body.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 563,
+      "face_count": 1120,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.0043015312226647425,
+          0.0,
+          2.817399267313449
+        ],
+        [
+          0.0043015312226647425,
+          -0.9999907483717739,
+          0.0,
+          3.3619820946247643
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.0394150678379028
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 11,
+      "name": "apartment/tap_handle_open",
+      "source_id": "2eef6a14-e095-4e66-99ba-351206739208",
+      "parent_id": 10,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        18,
+        71,
+        89
+      ],
+      "node_name": "apartment/tap_handle_open",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.0043015312226647425,
+          -0.0,
+          2.8160007170854775
+        ],
+        [
+          0.0043015312226647425,
+          -0.9999907483717739,
+          0.0,
+          3.3234987544986803
+        ],
+        [
+          -0.0,
+          0.0,
+          1.0,
+          0.9840200678379029
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 12,
+      "name": "apartment/tap_handle",
+      "source_id": "6f901040-fcaa-472a-b791-fc9c5f8003a4",
+      "parent_id": 11,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        18,
+        71,
+        89
+      ],
+      "node_name": "apartment/tap_handle",
+      "geometry_name": "body_12",
+      "mesh_file": "bodies/000012_apartment_tap_handle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 280,
+      "face_count": 556,
+      "world_transform": [
+        [
+          -0.8775744428227724,
+          -0.004301531222664742,
+          -0.47942110313735775,
+          2.8160007170854775
+        ],
+        [
+          0.0037749487904375515,
+          -0.9999907483717739,
+          0.0020622639232488397,
+          3.3234987544986803
+        ],
+        [
+          -0.479425538604203,
+          -1.1068127810737643e-19,
+          0.8775825618903728,
+          0.9840200678379029
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 13,
+      "name": "apartment/cooktop",
+      "source_id": "35df51d3-6a10-4217-98cc-f3d1da8e08dc",
+      "parent_id": 6,
+      "direct_semantic_annotation_ids": [
+        70
+      ],
+      "context_semantic_annotation_ids": [
+        18,
+        89
+      ],
+      "node_name": "apartment/cooktop",
+      "geometry_name": "body_13",
+      "mesh_file": "bodies/000013_apartment_cooktop.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 238,
+      "face_count": 468,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.0043015312226647425,
+          0.0,
+          2.613052206320964
+        ],
+        [
+          0.0043015312226647425,
+          -0.9999907483717739,
+          0.0,
+          1.5914645645811518
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.936415067837903
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 14,
+      "name": "apartment/hotplate4",
+      "source_id": "b73a6bd7-06ba-4fe8-a5ef-7d0f07f4b438",
+      "parent_id": 13,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        18,
+        70,
+        89
+      ],
+      "node_name": "apartment/hotplate4",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.0043015312226647425,
+          0.0,
+          2.7295259273241173
+        ],
+        [
+          0.0043015312226647425,
+          -0.9999907483717739,
+          0.0,
+          1.7529520432557526
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.941748067837903
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 15,
+      "name": "apartment/hotplate3",
+      "source_id": "bd3e4886-56a8-4f9a-b013-60e1abf4c50d",
+      "parent_id": 13,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        18,
+        70,
+        89
+      ],
+      "node_name": "apartment/hotplate3",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.0043015312226647425,
+          0.0,
+          2.7682350978921884
+        ],
+        [
+          0.0043015312226647425,
+          -0.9999907483717739,
+          0.0,
+          1.452782757495314
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.9419150678379029
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 16,
+      "name": "apartment/hotplate2",
+      "source_id": "2f2b7f04-4c5b-4c27-8400-88e47ca824c7",
+      "parent_id": 13,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        18,
+        70,
+        89
+      ],
+      "node_name": "apartment/hotplate2",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.0043015312226647425,
+          0.0,
+          2.5455571709493556
+        ],
+        [
+          0.0043015312226647425,
+          -0.9999907483717739,
+          0.0,
+          1.453743622440222
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.9419150678379029
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 17,
+      "name": "apartment/hotplate1",
+      "source_id": "2b738a36-dc29-4a51-9ae3-ea0ba288b27b",
+      "parent_id": 13,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        18,
+        70,
+        89
+      ],
+      "node_name": "apartment/hotplate1",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.0043015312226647425,
+          0.0,
+          2.506850000362781
+        ],
+        [
+          0.0043015312226647425,
+          -0.9999907483717739,
+          0.0,
+          1.7539128995975983
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.941415067837903
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 18,
+      "name": "apartment/cabinet11",
+      "source_id": "a8a79cce-79c3-4b8f-8bd6-23947de6b194",
+      "parent_id": 3,
+      "direct_semantic_annotation_ids": [
+        25
+      ],
+      "context_semantic_annotation_ids": [
+        89
+      ],
+      "node_name": "apartment/cabinet11",
+      "geometry_name": "body_18",
+      "mesh_file": "bodies/000018_apartment_cabinet11.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 4980,
+      "face_count": 9368,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.004301531222664743,
+          0.0,
+          2.5762461898972195
+        ],
+        [
+          0.004301531222664743,
+          -0.9999907483717739,
+          0.0,
+          1.5769996265826407
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.504450849685544
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 19,
+      "name": "apartment/cabinet11_drawer_bottom",
+      "source_id": "e01e0b16-76dc-4507-9e0f-9d4b9a533112",
+      "parent_id": 18,
+      "direct_semantic_annotation_ids": [
+        22
+      ],
+      "context_semantic_annotation_ids": [
+        25,
+        89
+      ],
+      "node_name": "apartment/cabinet11_drawer_bottom",
+      "geometry_name": "body_19",
+      "mesh_file": "bodies/000019_apartment_cabinet11_drawer_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3694,
+      "face_count": 7544,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.526992448723967
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          1.5772114950482587
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.22110060700155998
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 20,
+      "name": "apartment/handle_cab11_b",
+      "source_id": "b8c7b6f0-c715-4da2-be20-f7b0d2356cf1",
+      "parent_id": 19,
+      "direct_semantic_annotation_ids": [
+        6
+      ],
+      "context_semantic_annotation_ids": [
+        22,
+        25,
+        89
+      ],
+      "node_name": "apartment/handle_cab11_b",
+      "geometry_name": "body_20",
+      "mesh_file": "bodies/000020_apartment_handle_cab11_b.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.277443550178526
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          1.5789037476498937
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.456064834853003
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 21,
+      "name": "apartment/cabinet11_drawer_middle",
+      "source_id": "99fb89a9-4c2d-4c65-ba78-d1313b806909",
+      "parent_id": 18,
+      "direct_semantic_annotation_ids": [
+        21
+      ],
+      "context_semantic_annotation_ids": [
+        25,
+        89
+      ],
+      "node_name": "apartment/cabinet11_drawer_middle",
+      "geometry_name": "body_21",
+      "mesh_file": "bodies/000021_apartment_cabinet11_drawer_middle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3334,
+      "face_count": 6816,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.5466939451932684
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          1.5771267476620117
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.609468771799189
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 22,
+      "name": "apartment/handle_cab11_m",
+      "source_id": "be27f5af-01cf-4c60-8193-7a35299ff47f",
+      "parent_id": 21,
+      "direct_semantic_annotation_ids": [
+        20
+      ],
+      "context_semantic_annotation_ids": [
+        21,
+        25,
+        89
+      ],
+      "node_name": "apartment/handle_cab11_m",
+      "geometry_name": "body_22",
+      "mesh_file": "bodies/000022_apartment_handle_cab11_m.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.278538365529542
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          1.578948715407758
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.718766691426722
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 23,
+      "name": "apartment/cabinet11_drawer_top",
+      "source_id": "ea06b2a8-5b30-4b44-82bb-a567c2da1435",
+      "parent_id": 18,
+      "direct_semantic_annotation_ids": [
+        24
+      ],
+      "context_semantic_annotation_ids": [
+        25,
+        89
+      ],
+      "node_name": "apartment/cabinet11_drawer_top",
+      "geometry_name": "body_23",
+      "mesh_file": "bodies/000023_apartment_cabinet11_drawer_top.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 2392,
+      "face_count": 4848,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.543410362448385
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          1.5771408722263862
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8274304969407149
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 24,
+      "name": "apartment/handle_cab11_t",
+      "source_id": "18b02c4b-aef9-460c-8b12-b3dd27cd0df1",
+      "parent_id": 23,
+      "direct_semantic_annotation_ids": [
+        23
+      ],
+      "context_semantic_annotation_ids": [
+        24,
+        25,
+        89
+      ],
+      "node_name": "apartment/handle_cab11_t",
+      "geometry_name": "body_24",
+      "mesh_file": "bodies/000024_apartment_handle_cab11_t.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.2774436834907057
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          1.5789262745533588
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.8549278129876859
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 25,
+      "name": "apartment/cabinet10",
+      "source_id": "5afa2f22-1e1e-4f00-b1e0-da0c6f59f381",
+      "parent_id": 3,
+      "direct_semantic_annotation_ids": [
+        66
+      ],
+      "context_semantic_annotation_ids": [
+        89
+      ],
+      "node_name": "apartment/cabinet10",
+      "geometry_name": "body_25",
+      "mesh_file": "bodies/000025_apartment_cabinet10.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 4998,
+      "face_count": 9404,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.004301531222664743,
+          0.0,
+          2.579071848318251
+        ],
+        [
+          0.004301531222664743,
+          -0.9999907483717739,
+          0.0,
+          2.233889495056047
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.504450849685544
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 26,
+      "name": "apartment/cabinet10_drawer_bottom",
+      "source_id": "171fad18-234d-4a6b-812e-ce1c371d2b8a",
+      "parent_id": 25,
+      "direct_semantic_annotation_ids": [
+        63
+      ],
+      "context_semantic_annotation_ids": [
+        66,
+        89
+      ],
+      "node_name": "apartment/cabinet10_drawer_bottom",
+      "geometry_name": "body_26",
+      "mesh_file": "bodies/000026_apartment_cabinet10_drawer_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3366,
+      "face_count": 6848,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.5462360208694164
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          2.234030740699793
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.228035752801517
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 27,
+      "name": "apartment/handle_cab10_b",
+      "source_id": "eb858ed0-9170-4c72-bda8-75cf88ae3112",
+      "parent_id": 26,
+      "direct_semantic_annotation_ids": [
+        62
+      ],
+      "context_semantic_annotation_ids": [
+        63,
+        66,
+        89
+      ],
+      "node_name": "apartment/handle_cab10_b",
+      "geometry_name": "body_27",
+      "mesh_file": "bodies/000027_apartment_handle_cab10_b.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.278080439382112
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          2.2358534311751597
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.456064834853003
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 28,
+      "name": "apartment/cabinet10_drawer_middle",
+      "source_id": "2e543309-8d20-4e9d-b3b2-72b3fa319cfe",
+      "parent_id": 25,
+      "direct_semantic_annotation_ids": [
+        5
+      ],
+      "context_semantic_annotation_ids": [
+        66,
+        89
+      ],
+      "node_name": "apartment/cabinet10_drawer_middle",
+      "geometry_name": "body_28",
+      "mesh_file": "bodies/000028_apartment_cabinet10_drawer_middle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3382,
+      "face_count": 6880,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.545141493287789
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          2.2340354488879175
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.607487301570629
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 29,
+      "name": "apartment/handle_cab10_m",
+      "source_id": "10b9e9b6-a85d-41a2-96f5-08d45b6a6f68",
+      "parent_id": 28,
+      "direct_semantic_annotation_ids": [
+        4
+      ],
+      "context_semantic_annotation_ids": [
+        5,
+        66,
+        89
+      ],
+      "node_name": "apartment/handle_cab10_m",
+      "geometry_name": "body_29",
+      "mesh_file": "bodies/000029_apartment_handle_cab10_m.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.276985908739651
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          2.2358570143241123
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.718766691426722
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 30,
+      "name": "apartment/cabinet10_drawer_top",
+      "source_id": "7fba9bd4-6b76-4947-94e4-4919a12f31a5",
+      "parent_id": 25,
+      "direct_semantic_annotation_ids": [
+        65
+      ],
+      "context_semantic_annotation_ids": [
+        66,
+        89
+      ],
+      "node_name": "apartment/cabinet10_drawer_top",
+      "geometry_name": "body_30",
+      "mesh_file": "bodies/000030_apartment_cabinet10_drawer_top.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 2416,
+      "face_count": 4896,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.542952438124533
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          2.2340448652641673
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8274304969407149
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 31,
+      "name": "apartment/handle_cab10_t",
+      "source_id": "1b440143-6043-4b6a-bab6-4ca5e174881e",
+      "parent_id": 30,
+      "direct_semantic_annotation_ids": [
+        64
+      ],
+      "context_semantic_annotation_ids": [
+        65,
+        66,
+        89
+      ],
+      "node_name": "apartment/handle_cab10_t",
+      "geometry_name": "body_31",
+      "mesh_file": "bodies/000031_apartment_handle_cab10_t.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.276985745201903
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          2.235827898347666
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.8549278129876859
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 32,
+      "name": "apartment/cabinet9",
+      "source_id": "47d16893-0ba1-42ff-b507-8bed542e16c6",
+      "parent_id": 3,
+      "direct_semantic_annotation_ids": [
+        80
+      ],
+      "context_semantic_annotation_ids": [
+        89
+      ],
+      "node_name": "apartment/cabinet9",
+      "geometry_name": "body_32",
+      "mesh_file": "bodies/000032_apartment_cabinet9.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 4986,
+      "face_count": 9380,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.004301531222664743,
+          0.0,
+          2.5812464333703815
+        ],
+        [
+          0.004301531222664743,
+          -0.9999907483717739,
+          0.0,
+          2.7394222509779826
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.504450849685544
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 33,
+      "name": "apartment/cabinet9_drawer_bottom",
+      "source_id": "f5a2fda3-b362-459e-992a-5778fc8a2fd3",
+      "parent_id": 32,
+      "direct_semantic_annotation_ids": [
+        78
+      ],
+      "context_semantic_annotation_ids": [
+        80,
+        89
+      ],
+      "node_name": "apartment/cabinet9_drawer_bottom",
+      "geometry_name": "body_33",
+      "mesh_file": "bodies/000033_apartment_cabinet9_drawer_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3514,
+      "face_count": 7180,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.5418434404317805
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          2.7395917457504777
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.226054282572958
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 34,
+      "name": "apartment/handle_cab9_b",
+      "source_id": "4889c186-bfea-4362-bce9-50f36d6da4b9",
+      "parent_id": 33,
+      "direct_semantic_annotation_ids": [
+        77
+      ],
+      "context_semantic_annotation_ids": [
+        78,
+        80,
+        89
+      ],
+      "node_name": "apartment/handle_cab9_b",
+      "geometry_name": "body_34",
+      "mesh_file": "bodies/000034_apartment_handle_cab9_b.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.279160386067701
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          2.741371532628825
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.456064834853003
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 35,
+      "name": "apartment/cabinet9_drawer_middle",
+      "source_id": "774effe8-c665-4712-8795-554b665c7682",
+      "parent_id": 32,
+      "direct_semantic_annotation_ids": [
+        13
+      ],
+      "context_semantic_annotation_ids": [
+        80,
+        89
+      ],
+      "node_name": "apartment/cabinet9_drawer_middle",
+      "geometry_name": "body_35",
+      "mesh_file": "bodies/000035_apartment_cabinet9_drawer_middle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3334,
+      "face_count": 6816,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.5516941886664304
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          2.7395493720573536
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.609468771799189
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 36,
+      "name": "apartment/handle_cab9_m",
+      "source_id": "07391f06-4fe3-44b9-87e8-48ea8ad0c0cc",
+      "parent_id": 35,
+      "direct_semantic_annotation_ids": [
+        12
+      ],
+      "context_semantic_annotation_ids": [
+        13,
+        80,
+        89
+      ],
+      "node_name": "apartment/handle_cab9_m",
+      "geometry_name": "body_36",
+      "mesh_file": "bodies/000036_apartment_handle_cab9_m.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.283538610495811
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          2.7413715931184393
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.718766691426722
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 37,
+      "name": "apartment/cabinet9_drawer_top",
+      "source_id": "2a234c21-499d-4490-8733-76d25677d017",
+      "parent_id": 32,
+      "direct_semantic_annotation_ids": [
+        74
+      ],
+      "context_semantic_annotation_ids": [
+        80,
+        89
+      ],
+      "node_name": "apartment/cabinet9_drawer_top",
+      "geometry_name": "body_37",
+      "mesh_file": "bodies/000037_apartment_cabinet9_drawer_top.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 2392,
+      "face_count": 4848,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.548410605921547
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          2.739563496621728
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8284212320549951
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 38,
+      "name": "apartment/handle_cab9_t",
+      "source_id": "7c707f54-9287-4921-977e-928453688dd3",
+      "parent_id": 37,
+      "direct_semantic_annotation_ids": [
+        73
+      ],
+      "context_semantic_annotation_ids": [
+        74,
+        80,
+        89
+      ],
+      "node_name": "apartment/handle_cab9_t",
+      "geometry_name": "body_38",
+      "mesh_file": "bodies/000038_apartment_handle_cab9_t.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.2802548943381438
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          2.7413623232397186
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.854927812987686
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 39,
+      "name": "apartment/cabinet8",
+      "source_id": "cc01d4ff-c411-402d-a809-89061214c854",
+      "parent_id": 3,
+      "direct_semantic_annotation_ids": [
+        69
+      ],
+      "context_semantic_annotation_ids": [
+        89
+      ],
+      "node_name": "apartment/cabinet8",
+      "geometry_name": "body_39",
+      "mesh_file": "bodies/000039_apartment_cabinet8.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3342,
+      "face_count": 6292,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.004301531222664743,
+          0.0,
+          2.668133691120455
+        ],
+        [
+          0.004301531222664743,
+          -0.9999907483717739,
+          0.0,
+          3.3454972181152822
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.120045625345034
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 40,
+      "name": "apartment/cabinet8_drawer_bottom",
+      "source_id": "bbde010d-4cdf-4f6a-996f-179649315631",
+      "parent_id": 39,
+      "direct_semantic_annotation_ids": [
+        15
+      ],
+      "context_semantic_annotation_ids": [
+        69,
+        89
+      ],
+      "node_name": "apartment/cabinet8_drawer_bottom",
+      "geometry_name": "body_40",
+      "mesh_file": "bodies/000040_apartment_cabinet8_drawer_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3514,
+      "face_count": 7180,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.5433575468148826
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          3.3460339515615147
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.22407281234439902
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 41,
+      "name": "apartment/handle_cab8",
+      "source_id": "7db74366-1df5-4798-8a34-4a7dcc5f3e9a",
+      "parent_id": 40,
+      "direct_semantic_annotation_ids": [
+        14
+      ],
+      "context_semantic_annotation_ids": [
+        15,
+        69,
+        89
+      ],
+      "node_name": "apartment/handle_cab8",
+      "geometry_name": "body_41",
+      "mesh_file": "bodies/000041_apartment_handle_cab8.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.2828635299185294
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          3.347800835670006
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.854927812987686
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 42,
+      "name": "apartment/cabinet8_drawer_middle",
+      "source_id": "19754372-4a82-45d2-998e-3ab5893518cf",
+      "parent_id": 39,
+      "direct_semantic_annotation_ids": [
+        3
+      ],
+      "context_semantic_annotation_ids": [
+        69,
+        89
+      ],
+      "node_name": "apartment/cabinet8_drawer_middle",
+      "geometry_name": "body_42",
+      "mesh_file": "bodies/000042_apartment_cabinet8_drawer_middle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 1801,
+      "face_count": 3638,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.6134073120390635
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          3.3457326275215244
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.595598480199274
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 43,
+      "name": "apartment/cabinet7",
+      "source_id": "4fb5a4c7-3502-424e-876e-baa03629dd40",
+      "parent_id": 3,
+      "direct_semantic_annotation_ids": [
+        83
+      ],
+      "context_semantic_annotation_ids": [
+        89
+      ],
+      "node_name": "apartment/cabinet7",
+      "geometry_name": "body_43",
+      "mesh_file": "bodies/000043_apartment_cabinet7.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 48,
+      "face_count": 104,
+      "world_transform": [
+        [
+          -0.9999907483717739,
+          -0.004301531222664743,
+          0.0,
+          2.7320358696563445
+        ],
+        [
+          0.004301531222664743,
+          -0.9999907483717739,
+          0.0,
+          3.951671057203208
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.5797467183707989
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 44,
+      "name": "apartment/dishwasher_drawer_middle",
+      "source_id": "96acb0c2-5905-4112-8e2f-52ee2c66ea08",
+      "parent_id": 43,
+      "direct_semantic_annotation_ids": [
+        2
+      ],
+      "context_semantic_annotation_ids": [
+        83,
+        89
+      ],
+      "node_name": "apartment/dishwasher_drawer_middle",
+      "geometry_name": "body_44",
+      "mesh_file": "bodies/000044_apartment_dishwasher_drawer_middle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3234,
+      "face_count": 6556,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          0.0,
+          2.8030499477883724
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          3.9210936024647975
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.6590055275131722
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 45,
+      "name": "apartment/handle_cab7_middle",
+      "source_id": "24ec141a-0aaf-493f-b418-11c3a891912d",
+      "parent_id": 44,
+      "direct_semantic_annotation_ids": [
+        1
+      ],
+      "context_semantic_annotation_ids": [
+        2,
+        83,
+        89
+      ],
+      "node_name": "apartment/handle_cab7_middle",
+      "geometry_name": "body_45",
+      "mesh_file": "bodies/000045_apartment_handle_cab7_middle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Box"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.458279174593356
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          3.923557974014047
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.7263755152841894
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 46,
+      "name": "apartment/cabinet7_door_bottom_left",
+      "source_id": "1be21945-b608-48ae-bd5a-3f0208e9e8d4",
+      "parent_id": 43,
+      "direct_semantic_annotation_ids": [
+        82
+      ],
+      "context_semantic_annotation_ids": [
+        83,
+        89
+      ],
+      "node_name": "apartment/cabinet7_door_bottom_left",
+      "geometry_name": "body_46",
+      "mesh_file": "bodies/000046_apartment_cabinet7_door_bottom_left.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          0.0058941639490053075,
+          -0.0,
+          2.3248716092907937
+        ],
+        [
+          -0.0058941639490053075,
+          0.9999826292647999,
+          0.0,
+          3.9534225031856507
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.13391591694494892
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 47,
+      "name": "apartment/handle_cab7",
+      "source_id": "33cddd3d-278c-49b0-960d-a39f5fd54987",
+      "parent_id": 46,
+      "direct_semantic_annotation_ids": [
+        61
+      ],
+      "context_semantic_annotation_ids": [
+        82,
+        83,
+        89
+      ],
+      "node_name": "apartment/handle_cab7",
+      "geometry_name": "body_47",
+      "mesh_file": "bodies/000047_apartment_handle_cab7.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          0.9999826292647999,
+          4.693680190033979e-06,
+          -0.005894162080153558,
+          2.259200410898623
+        ],
+        [
+          -0.0058941639490053075,
+          0.0007963128779528384,
+          -0.9999823122021422,
+          3.953791756822049
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.8549278129876858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 48,
+      "name": "apartment/side_A",
+      "source_id": "25a0ca37-23bb-4b6a-98d5-213d09cf7d65",
+      "parent_id": 2,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/side_A",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.00443445905478423,
+          0.0,
+          0.437834820650013
+        ],
+        [
+          0.00443445905478423,
+          0.999990167738109,
+          0.0,
+          1.446
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.085
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 49,
+      "name": "apartment/side_A_rb",
+      "source_id": "12c8e779-bc06-4964-b44e-02d093408158",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/side_A_rb",
+      "geometry_name": "body_49",
+      "mesh_file": "bodies/000049_apartment_side_A_rb.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.003638138767717941,
+          -0.0007963214406042741,
+          0.9999930648851871,
+          0.2684686187095681
+        ],
+        [
+          0.9999933819512541,
+          -2.8971470780879954e-06,
+          0.0036381376141799556,
+          3.7832719331819877
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.45302405605822105
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 50,
+      "name": "apartment/side_A_rt",
+      "source_id": "7e49d18f-cb34-470d-aeb5-df10878d0d2b",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/side_A_rt",
+      "geometry_name": "body_50",
+      "mesh_file": "bodies/000050_apartment_side_A_rt.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.003638138767717941,
+          -0.9999933819512541,
+          0.0,
+          0.16547850035065248
+        ],
+        [
+          0.9999933819512541,
+          -0.003638138767717941,
+          0.0,
+          3.7808152035638685
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.825
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 51,
+      "name": "apartment/side_A_left",
+      "source_id": "04f340e4-df48-4d31-8e69-03b9f9bd634a",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/side_A_left",
+      "geometry_name": "body_51",
+      "mesh_file": "bodies/000051_apartment_side_A_left.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.003638138767717941,
+          -0.9999933819512541,
+          0.0,
+          0.2818096691250022
+        ],
+        [
+          0.9999933819512541,
+          -0.003638138767717941,
+          0.0,
+          0.5492992962578888
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.115
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 52,
+      "name": "apartment/useless_underbar_a",
+      "source_id": "2f7256b4-6f73-4af6-a548-7b4d53119ff6",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/useless_underbar_a",
+      "geometry_name": "body_52",
+      "mesh_file": "bodies/000052_apartment_useless_underbar_a.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784231,
+          0.0,
+          0.5283107383492535
+        ],
+        [
+          0.004434459054784231,
+          0.999990167738109,
+          0.0,
+          2.4664112447030755
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.05500000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 53,
+      "name": "apartment/cabinet12",
+      "source_id": "20bccb17-b33d-4f89-88af-22e78faa1915",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [
+        54
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/cabinet12",
+      "geometry_name": "body_53",
+      "mesh_file": "bodies/000053_apartment_cabinet12.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 40,
+      "face_count": 92,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784231,
+          0.0,
+          0.16743388063408537
+        ],
+        [
+          0.004434459054784231,
+          0.999990167738109,
+          0.0,
+          0.8592951494673811
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.155
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 54,
+      "name": "apartment/cabinet12_door",
+      "source_id": "56117ab8-61f1-4d2d-ab15-d35ee44ee9e5",
+      "parent_id": 53,
+      "direct_semantic_annotation_ids": [
+        53
+      ],
+      "context_semantic_annotation_ids": [
+        54
+      ],
+      "node_name": "apartment/cabinet12_door",
+      "geometry_name": "body_54",
+      "mesh_file": "bodies/000054_apartment_cabinet12_door.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.5587603837683832
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          0.5610275381773142
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.155
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 55,
+      "name": "apartment/cabinet6",
+      "source_id": "79ca8070-9d2e-423e-a783-b06976cdef42",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [
+        51
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/cabinet6",
+      "geometry_name": "body_55",
+      "mesh_file": "bodies/000055_apartment_cabinet6.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 4998,
+      "face_count": 9404,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784231,
+          0.0,
+          0.30740391594417577
+        ],
+        [
+          0.004434459054784231,
+          0.999990167738109,
+          0.0,
+          3.5724425172333287
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.492633852089418
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 56,
+      "name": "apartment/cabinet6_drawer_bottom",
+      "source_id": "7e585580-6f14-43bd-88ea-6f2d99b22071",
+      "parent_id": 55,
+      "direct_semantic_annotation_ids": [
+        48
+      ],
+      "context_semantic_annotation_ids": [
+        51
+      ],
+      "node_name": "apartment/cabinet6_drawer_bottom",
+      "geometry_name": "body_56",
+      "mesh_file": "bodies/000056_apartment_cabinet6_drawer_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3878,
+      "face_count": 7872,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.35440345382786687
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          3.5726509368089037
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.20825582930133701
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 57,
+      "name": "apartment/handle_cab6_b",
+      "source_id": "49a25ba6-a990-4a89-bd13-4845a550361f",
+      "parent_id": 56,
+      "direct_semantic_annotation_ids": [
+        47
+      ],
+      "context_semantic_annotation_ids": [
+        48,
+        51
+      ],
+      "node_name": "apartment/handle_cab6_b",
+      "geometry_name": "body_57",
+      "mesh_file": "bodies/000057_apartment_handle_cab6_b.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121117e-06,
+          -0.0028418152725262417,
+          0.5814015439818516
+        ],
+        [
+          -0.002841816173575682,
+          -0.000796323495191699,
+          0.9999956449653801,
+          3.5736455320981575
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.457086599240908
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 58,
+      "name": "apartment/cabinet6_drawer_middle",
+      "source_id": "09522081-becc-4bf0-a92c-3340b4fbfe17",
+      "parent_id": 55,
+      "direct_semantic_annotation_ids": [
+        46
+      ],
+      "context_semantic_annotation_ids": [
+        51
+      ],
+      "node_name": "apartment/cabinet6_drawer_middle",
+      "geometry_name": "body_58",
+      "mesh_file": "bodies/000058_apartment_cabinet6_drawer_middle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3382,
+      "face_count": 6880,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.33740362097631915
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          3.5725755510049724
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.599275610634948
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 59,
+      "name": "apartment/handle_cab6_m",
+      "source_id": "248d9c71-f67a-429d-82ec-27475df0e123",
+      "parent_id": 58,
+      "direct_semantic_annotation_ids": [
+        45
+      ],
+      "context_semantic_annotation_ids": [
+        46,
+        51
+      ],
+      "node_name": "apartment/handle_cab6_m",
+      "geometry_name": "body_59",
+      "mesh_file": "bodies/000059_apartment_handle_cab6_m.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121117e-06,
+          -0.0028418152725262417,
+          0.5824015438116403
+        ],
+        [
+          -0.002841816173575682,
+          -0.000796323495191699,
+          0.9999956449653801,
+          3.5736499666000583
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.7209266187233231
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 60,
+      "name": "apartment/cabinet6_drawer_top",
+      "source_id": "83dc1862-3694-4531-8aee-6e6dd0040e04",
+      "parent_id": 55,
+      "direct_semantic_annotation_ids": [
+        50
+      ],
+      "context_semantic_annotation_ids": [
+        51
+      ],
+      "node_name": "apartment/cabinet6_drawer_top",
+      "geometry_name": "body_60",
+      "mesh_file": "bodies/000060_apartment_cabinet6_drawer_top.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 2768,
+      "face_count": 5600,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.3404590222177182
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          3.56008897728541
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8257623930697411
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 61,
+      "name": "apartment/handle_cab6_t",
+      "source_id": "6f07afb9-a3cf-4904-be83-e91d83558652",
+      "parent_id": 60,
+      "direct_semantic_annotation_ids": [
+        49
+      ],
+      "context_semantic_annotation_ids": [
+        50,
+        51
+      ],
+      "node_name": "apartment/handle_cab6_t",
+      "geometry_name": "body_61",
+      "mesh_file": "bodies/000061_apartment_handle_cab6_t.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121117e-06,
+          -0.0028418152725262417,
+          0.5784214673500219
+        ],
+        [
+          -0.002841816173575682,
+          -0.000796323495191699,
+          0.9999956449653801,
+          3.5736323169404187
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.8544111923969533
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 62,
+      "name": "apartment/cabinet5",
+      "source_id": "01493446-eb81-41f5-9f50-7c995a50de03",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [
+        58
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/cabinet5",
+      "geometry_name": "body_62",
+      "mesh_file": "bodies/000062_apartment_cabinet5.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 4986,
+      "face_count": 9380,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784231,
+          0.0,
+          0.3096300143896774
+        ],
+        [
+          0.004434459054784231,
+          0.999990167738109,
+          0.0,
+          3.070447453028798
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.492633852089418
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 63,
+      "name": "apartment/countertop",
+      "source_id": "50eb59fe-e78b-46eb-86cd-7f9e2f428333",
+      "parent_id": 62,
+      "direct_semantic_annotation_ids": [
+        67
+      ],
+      "context_semantic_annotation_ids": [
+        58
+      ],
+      "node_name": "apartment/countertop",
+      "geometry_name": "body_63",
+      "mesh_file": "bodies/000063_apartment_countertop.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784232,
+          0.0,
+          0.2816990434592438
+        ],
+        [
+          0.004434459054784232,
+          0.999990167738109,
+          0.0,
+          3.280325657859322
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.922247793658554
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 64,
+      "name": "apartment/coffe_machine",
+      "source_id": "e4f13200-6350-4d4f-80c2-d9ae8f5978cc",
+      "parent_id": 63,
+      "direct_semantic_annotation_ids": [
+        60
+      ],
+      "context_semantic_annotation_ids": [
+        58,
+        67
+      ],
+      "node_name": "apartment/coffe_machine",
+      "geometry_name": "body_64",
+      "mesh_file": "bodies/000064_apartment_coffe_machine.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Box"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784233,
+          0.0,
+          0.28036870574280853
+        ],
+        [
+          0.004434459054784233,
+          0.999990167738109,
+          0.0,
+          3.5803227081807547
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.122443241064149
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 65,
+      "name": "apartment/cabinet5_drawer_bottom",
+      "source_id": "f43a2ece-d393-4b32-a331-882d2b994031",
+      "parent_id": 62,
+      "direct_semantic_annotation_ids": [
+        56
+      ],
+      "context_semantic_annotation_ids": [
+        58
+      ],
+      "node_name": "apartment/cabinet5_drawer_bottom",
+      "geometry_name": "body_65",
+      "mesh_file": "bodies/000065_apartment_cabinet5_drawer_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3514,
+      "face_count": 7180,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.34662965059598744
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          3.0706115280138255
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.20825582930133701
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 66,
+      "name": "apartment/handle_cab5_b",
+      "source_id": "bb2528f7-96dc-4c2e-a8fc-39e624217087",
+      "parent_id": 65,
+      "direct_semantic_annotation_ids": [
+        52
+      ],
+      "context_semantic_annotation_ids": [
+        56,
+        58
+      ],
+      "node_name": "apartment/handle_cab5_b",
+      "geometry_name": "body_66",
+      "mesh_file": "bodies/000066_apartment_handle_cab5_b.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121117e-06,
+          -0.0028418152725262417,
+          0.5816294309180802
+        ],
+        [
+          -0.002841816173575682,
+          -0.000796323495191699,
+          0.9999956449653801,
+          3.0710227437176187
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.457086599240908
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 67,
+      "name": "apartment/cabinet5_drawer_middle",
+      "source_id": "5df53506-5242-4b96-8f41-c6f27eebe7c3",
+      "parent_id": 62,
+      "direct_semantic_annotation_ids": [
+        57
+      ],
+      "context_semantic_annotation_ids": [
+        58
+      ],
+      "node_name": "apartment/cabinet5_drawer_middle",
+      "geometry_name": "body_67",
+      "mesh_file": "bodies/000067_apartment_cabinet5_drawer_middle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3334,
+      "face_count": 6816,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.33662974891860636
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          3.070567183423278
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.601306882226292
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 68,
+      "name": "apartment/handle_cab5_m",
+      "source_id": "56b7b633-888e-44ef-8a0b-c0f069ea4543",
+      "parent_id": 67,
+      "direct_semantic_annotation_ids": [
+        19
+      ],
+      "context_semantic_annotation_ids": [
+        57,
+        58
+      ],
+      "node_name": "apartment/handle_cab5_m",
+      "geometry_name": "body_68",
+      "mesh_file": "bodies/000068_apartment_handle_cab5_m.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121117e-06,
+          -0.0028418152725262417,
+          0.581629505343686
+        ],
+        [
+          -0.002841816173575682,
+          -0.000796323495191699,
+          0.9999956449653801,
+          3.0709954775061896
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.720926618723323
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 69,
+      "name": "apartment/cabinet5_drawer_top",
+      "source_id": "f84fe055-25f2-46ee-b7b2-799480ea2e64",
+      "parent_id": 62,
+      "direct_semantic_annotation_ids": [
+        29
+      ],
+      "context_semantic_annotation_ids": [
+        58
+      ],
+      "node_name": "apartment/cabinet5_drawer_top",
+      "geometry_name": "body_69",
+      "mesh_file": "bodies/000069_apartment_cabinet5_drawer_top.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 2392,
+      "face_count": 4848,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.3396297194218207
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          3.0705804868004423
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.82474675727407
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 70,
+      "name": "apartment/handle_cab5_t",
+      "source_id": "7042e161-a15e-474e-9c21-98d0b088d64e",
+      "parent_id": 69,
+      "direct_semantic_annotation_ids": [
+        28
+      ],
+      "context_semantic_annotation_ids": [
+        29,
+        58
+      ],
+      "node_name": "apartment/handle_cab5_t",
+      "geometry_name": "body_70",
+      "mesh_file": "bodies/000070_apartment_handle_cab5_t.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121117e-06,
+          -0.0028418152725262417,
+          0.5846293978577363
+        ],
+        [
+          -0.002841816173575682,
+          -0.000796323495191699,
+          0.9999956449653801,
+          3.0710323394926995
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.8544111923969534
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 71,
+      "name": "apartment/cabinet4",
+      "source_id": "a949a39e-4ceb-422e-9fe9-fa23a0d4c5d3",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [
+        84
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/cabinet4",
+      "geometry_name": "body_71",
+      "mesh_file": "bodies/000071_apartment_cabinet4.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 6940,
+      "face_count": 13980,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784231,
+          0.0,
+          0.2547436535208627
+        ],
+        [
+          0.004434459054784231,
+          0.999990167738109,
+          0.0,
+          3.270206025787462
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.805
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 72,
+      "name": "apartment/cabinet4_door_top",
+      "source_id": "2388f34e-2d52-49da-93cb-dff315e00501",
+      "parent_id": 71,
+      "direct_semantic_annotation_ids": [
+        59
+      ],
+      "context_semantic_annotation_ids": [
+        84
+      ],
+      "node_name": "apartment/cabinet4_door_top",
+      "geometry_name": "body_72",
+      "mesh_file": "bodies/000072_apartment_cabinet4_door_top.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 10620,
+      "face_count": 21396,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          -0.0,
+          0.3247429652625303
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          3.2705164379212968
+        ],
+        [
+          -0.0,
+          0.0,
+          1.0,
+          2.225
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 73,
+      "name": "apartment/cabinet4_door_bottom",
+      "source_id": "60910005-0a7d-4c37-9ed4-c4906f162a2a",
+      "parent_id": 72,
+      "direct_semantic_annotation_ids": [
+        88
+      ],
+      "context_semantic_annotation_ids": [
+        59,
+        84
+      ],
+      "node_name": "apartment/cabinet4_door_bottom",
+      "geometry_name": "body_73",
+      "mesh_file": "bodies/000073_apartment_cabinet4_door_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 204,
+      "face_count": 404,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.0028418161735756817,
+          0.0,
+          0.3247429652625304
+        ],
+        [
+          -0.0028418161735756817,
+          -0.9999959620322652,
+          0.0,
+          3.2705164379212963
+        ],
+        [
+          0.0,
+          -0.0,
+          1.0,
+          1.8250000000000002
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 74,
+      "name": "apartment/handle_cab4_door_bottom",
+      "source_id": "36db7c84-166d-4d25-b075-27b6a8d0c204",
+      "parent_id": 73,
+      "direct_semantic_annotation_ids": [
+        85
+      ],
+      "context_semantic_annotation_ids": [
+        59,
+        84,
+        88
+      ],
+      "node_name": "apartment/handle_cab4_door_bottom",
+      "geometry_name": "body_74",
+      "mesh_file": "bodies/000074_apartment_handle_cab4_door_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121113e-06,
+          -0.0028418152725262413,
+          0.37974274317430495
+        ],
+        [
+          -0.0028418161735756817,
+          -0.000796323495191699,
+          0.9999956449653801,
+          3.2706727378108424
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          1.475
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 75,
+      "name": "apartment/cabinet3",
+      "source_id": "55ee79a1-a29c-4b9a-bc87-25004a6bb3d4",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [
+        76
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/cabinet3",
+      "geometry_name": "body_75",
+      "mesh_file": "bodies/000075_apartment_cabinet3.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 40,
+      "face_count": 92,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784231,
+          0.0,
+          0.1603054877035197
+        ],
+        [
+          0.004434459054784231,
+          0.999990167738109,
+          0.0,
+          2.466779344106391
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.155
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 76,
+      "name": "apartment/cabinet3_door_bottom_out_fancy",
+      "source_id": "5a2f19d4-6dc2-4df0-8a53-27939e03172d",
+      "parent_id": 75,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        76
+      ],
+      "node_name": "apartment/cabinet3_door_bottom_out_fancy",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.5516319908378176
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          2.1685117328163246
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.655
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 77,
+      "name": "apartment/cabinet3_door_bottom_left",
+      "source_id": "1edff0e2-22b5-48fe-aa5c-78fd86894b0a",
+      "parent_id": 76,
+      "direct_semantic_annotation_ids": [
+        75
+      ],
+      "context_semantic_annotation_ids": [
+        76
+      ],
+      "node_name": "apartment/cabinet3_door_bottom_left",
+      "geometry_name": "body_77",
+      "mesh_file": "bodies/000077_apartment_cabinet3_door_bottom_left.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.0028418161735756817,
+          0.0,
+          0.5516319908378176
+        ],
+        [
+          -0.0028418161735756817,
+          -0.9999959620322652,
+          0.0,
+          2.1685117328163246
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.655
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 78,
+      "name": "apartment/handle_cab3_door_bottom",
+      "source_id": "5ad4f0dc-d1fd-43d8-b192-7abf6b6523da",
+      "parent_id": 77,
+      "direct_semantic_annotation_ids": [
+        7
+      ],
+      "context_semantic_annotation_ids": [
+        75,
+        76
+      ],
+      "node_name": "apartment/handle_cab3_door_bottom",
+      "geometry_name": "body_78",
+      "mesh_file": "bodies/000078_apartment_handle_cab3_door_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121113e-06,
+          -0.0028418152725262413,
+          0.5863533530708563
+        ],
+        [
+          -0.0028418161735756817,
+          -0.000796323495191699,
+          0.9999956449653801,
+          2.6185389596874677
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.846999970829658
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 79,
+      "name": "apartment/cabinet3_door_top_out_fancy",
+      "source_id": "49072925-f1ec-485e-aa83-0d10a84e96fc",
+      "parent_id": 75,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        76
+      ],
+      "node_name": "apartment/cabinet3_door_top_out_fancy",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.5516319908378176
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          -0.0,
+          2.1685117328163246
+        ],
+        [
+          0.0,
+          -0.0,
+          1.0,
+          1.655
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 80,
+      "name": "apartment/cabinet3_door_top_left",
+      "source_id": "40991a9a-82a2-4e3e-80f7-8178d88cc5bc",
+      "parent_id": 79,
+      "direct_semantic_annotation_ids": [
+        38
+      ],
+      "context_semantic_annotation_ids": [
+        76
+      ],
+      "node_name": "apartment/cabinet3_door_top_left",
+      "geometry_name": "body_80",
+      "mesh_file": "bodies/000080_apartment_cabinet3_door_top_left.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.0028418161735756817,
+          0.0,
+          0.5516319908378176
+        ],
+        [
+          -0.0028418161735756817,
+          -0.9999959620322652,
+          -0.0,
+          2.1685117328163246
+        ],
+        [
+          0.0,
+          -0.0,
+          1.0,
+          1.655
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 81,
+      "name": "apartment/handle_cab3_door_top",
+      "source_id": "7edc3f27-4f88-4987-bbe7-58972eb02724",
+      "parent_id": 80,
+      "direct_semantic_annotation_ids": [
+        37
+      ],
+      "context_semantic_annotation_ids": [
+        38,
+        76
+      ],
+      "node_name": "apartment/handle_cab3_door_top",
+      "geometry_name": "body_81",
+      "mesh_file": "bodies/000081_apartment_handle_cab3_door_top.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121113e-06,
+          -0.0028418152725262413,
+          0.5863531835692981
+        ],
+        [
+          -0.0028418161735756817,
+          -0.000796323495191699,
+          0.9999956449653801,
+          2.6185771830399673
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          1.0489999860489672
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 82,
+      "name": "apartment/cabinet2",
+      "source_id": "186e7e7c-cc21-457c-9aac-b9c6de231d08",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [
+        11
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/cabinet2",
+      "geometry_name": "body_82",
+      "mesh_file": "bodies/000082_apartment_cabinet2.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 18708,
+      "face_count": 36544,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784231,
+          0.0,
+          0.27257484919076125
+        ],
+        [
+          0.004434459054784231,
+          0.999990167738109,
+          0.0,
+          1.955272168720506
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.06
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 83,
+      "name": "apartment/cabinet2_door_out_fancy",
+      "source_id": "65233438-7ca1-400e-af2a-d01a40dafa8c",
+      "parent_id": 82,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [
+        11
+      ],
+      "node_name": "apartment/cabinet2_door_out_fancy",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.5504146728746264
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          1.7665023820084405
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.06
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 84,
+      "name": "apartment/cabinet2_door_left",
+      "source_id": "24b62487-05f6-4df6-a386-a713f3f30e7d",
+      "parent_id": 83,
+      "direct_semantic_annotation_ids": [
+        10
+      ],
+      "context_semantic_annotation_ids": [
+        11
+      ],
+      "node_name": "apartment/cabinet2_door_left",
+      "geometry_name": "body_84",
+      "mesh_file": "bodies/000084_apartment_cabinet2_door_left.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 224,
+      "face_count": 444,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.0028418161735756817,
+          0.0,
+          0.5504146728746264
+        ],
+        [
+          -0.0028418161735756817,
+          -0.9999959620322652,
+          0.0,
+          1.7665023820084405
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.06
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 85,
+      "name": "apartment/handle_cab2_door",
+      "source_id": "8862a2a4-c068-43a8-a9c3-c8dc627b8880",
+      "parent_id": 84,
+      "direct_semantic_annotation_ids": [
+        0
+      ],
+      "context_semantic_annotation_ids": [
+        10,
+        11
+      ],
+      "node_name": "apartment/handle_cab2_door",
+      "geometry_name": "body_85",
+      "mesh_file": "bodies/000085_apartment_handle_cab2_door.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121113e-06,
+          -0.0028418152725262413,
+          0.5895901727886323
+        ],
+        [
+          -0.0028418161735756817,
+          -0.000796323495191699,
+          0.9999956449653801,
+          2.056662662835366
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          1.0500000190241359
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 86,
+      "name": "apartment/cabinet2_drawer_big",
+      "source_id": "8faa1152-b28c-4e8d-bf0a-20e05e31f90c",
+      "parent_id": 82,
+      "direct_semantic_annotation_ids": [
+        8
+      ],
+      "context_semantic_annotation_ids": [
+        11
+      ],
+      "node_name": "apartment/cabinet2_drawer_big",
+      "geometry_name": "body_86",
+      "mesh_file": "bodies/000086_apartment_cabinet2_drawer_big.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3234,
+      "face_count": 6556,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.3125744559002856
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          1.9554495470826971
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.9400000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 87,
+      "name": "apartment/cabinet2_drawer_small",
+      "source_id": "04d32d38-bb19-4977-a1dd-d489d81d41f4",
+      "parent_id": 82,
+      "direct_semantic_annotation_ids": [
+        9
+      ],
+      "context_semantic_annotation_ids": [
+        11
+      ],
+      "node_name": "apartment/cabinet2_drawer_small",
+      "geometry_name": "body_87",
+      "mesh_file": "bodies/000087_apartment_cabinet2_drawer_small.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 1730,
+      "face_count": 3504,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.26257494751338023
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          1.9552278241299579
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.23
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 88,
+      "name": "apartment/cabinet1",
+      "source_id": "28ced151-423b-472e-9720-479a76417906",
+      "parent_id": 48,
+      "direct_semantic_annotation_ids": [
+        44
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/cabinet1",
+      "geometry_name": "body_88",
+      "mesh_file": "bodies/000088_apartment_cabinet1.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 10322,
+      "face_count": 20316,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784231,
+          0.0,
+          0.4477903777368463
+        ],
+        [
+          0.004434459054784231,
+          0.999990167738109,
+          0.0,
+          1.456044246267929
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.155
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 89,
+      "name": "apartment/cabinet1_coloksu_level5",
+      "source_id": "a7058970-c7fc-49ad-98c2-41dfddc6accf",
+      "parent_id": 88,
+      "direct_semantic_annotation_ids": [
+        81
+      ],
+      "context_semantic_annotation_ids": [
+        44
+      ],
+      "node_name": "apartment/cabinet1_coloksu_level5",
+      "geometry_name": "body_89",
+      "mesh_file": "bodies/000089_apartment_cabinet1_coloksu_level5.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Box"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784232,
+          0.0,
+          0.2757698965906177
+        ],
+        [
+          0.004434459054784232,
+          0.999990167738109,
+          0.0,
+          1.4602814701491966
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.715
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 90,
+      "name": "apartment/cabinet1_coloksu_level4",
+      "source_id": "35bcb0b7-ceaf-4c09-867a-b3c7a0145b12",
+      "parent_id": 88,
+      "direct_semantic_annotation_ids": [
+        72
+      ],
+      "context_semantic_annotation_ids": [
+        44
+      ],
+      "node_name": "apartment/cabinet1_coloksu_level4",
+      "geometry_name": "body_90",
+      "mesh_file": "bodies/000090_apartment_cabinet1_coloksu_level4.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Box"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784232,
+          0.0,
+          0.2757698965906177
+        ],
+        [
+          0.004434459054784232,
+          0.999990167738109,
+          0.0,
+          1.4602814701491966
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.436
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 91,
+      "name": "apartment/cabinet1_drawer_bottom",
+      "source_id": "d6ebbee6-839f-4397-9ac3-49db86551350",
+      "parent_id": 88,
+      "direct_semantic_annotation_ids": [
+        34
+      ],
+      "context_semantic_annotation_ids": [
+        44
+      ],
+      "node_name": "apartment/cabinet1_drawer_bottom",
+      "geometry_name": "body_91",
+      "mesh_file": "bodies/000091_apartment_cabinet1_drawer_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 3682,
+      "face_count": 7508,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.35379130196946407
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          1.4556274071167792
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.20500000000000007
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 92,
+      "name": "apartment/handle_cab1_drawer_bottom",
+      "source_id": "99c422fb-6075-4488-9524-1c6d233530a4",
+      "parent_id": 91,
+      "direct_semantic_annotation_ids": [
+        33
+      ],
+      "context_semantic_annotation_ids": [
+        34,
+        44
+      ],
+      "node_name": "apartment/handle_cab1_drawer_bottom",
+      "geometry_name": "body_92",
+      "mesh_file": "bodies/000092_apartment_handle_cab1_drawer_bottom.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121117e-06,
+          -0.0028418152725262417,
+          0.5907892280244648
+        ],
+        [
+          -0.002841816173575682,
+          -0.000796323495191699,
+          0.9999956449653801,
+          1.4566694097478543
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.4570865992409081
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 93,
+      "name": "apartment/cabinet1_drawer_middle",
+      "source_id": "173b9340-4eb7-4fe7-8f60-116ac105a2ce",
+      "parent_id": 88,
+      "direct_semantic_annotation_ids": [
+        41
+      ],
+      "context_semantic_annotation_ids": [
+        44
+      ],
+      "node_name": "apartment/cabinet1_drawer_middle",
+      "geometry_name": "body_93",
+      "mesh_file": "bodies/000093_apartment_cabinet1_drawer_middle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 4210,
+      "face_count": 8564,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.33079152811148754
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          1.455525414558519
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7250000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 94,
+      "name": "apartment/handle_cab1_drawer_mid",
+      "source_id": "425b1e79-d344-48f4-9a61-c2e1612f7201",
+      "parent_id": 93,
+      "direct_semantic_annotation_ids": [
+        40
+      ],
+      "context_semantic_annotation_ids": [
+        41,
+        44
+      ],
+      "node_name": "apartment/handle_cab1_drawer_mid",
+      "geometry_name": "body_94",
+      "mesh_file": "bodies/000094_apartment_handle_cab1_drawer_mid.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121117e-06,
+          -0.0028418152725262417,
+          0.5907890950943058
+        ],
+        [
+          -0.002841816173575682,
+          -0.000796323495191699,
+          0.9999956449653801,
+          1.456719756349146
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.720926618723323
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 95,
+      "name": "apartment/oven",
+      "source_id": "d35e90ab-3532-40b1-9f8c-acfa321eea79",
+      "parent_id": 88,
+      "direct_semantic_annotation_ids": [
+        55
+      ],
+      "context_semantic_annotation_ids": [
+        44
+      ],
+      "node_name": "apartment/oven",
+      "geometry_name": "body_95",
+      "mesh_file": "bodies/000095_apartment_oven.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 57193,
+      "face_count": 91697,
+      "world_transform": [
+        [
+          0.999990167738109,
+          -0.004434459054784232,
+          0.0,
+          0.27279209838267726
+        ],
+        [
+          0.004434459054784232,
+          0.999990167738109,
+          0.0,
+          1.4552682159333417
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.1300000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 96,
+      "name": "apartment/cabinet1_door_top_left",
+      "source_id": "f162053f-6e5f-4f51-ab7e-93c0e172c4cb",
+      "parent_id": 88,
+      "direct_semantic_annotation_ids": [
+        43
+      ],
+      "context_semantic_annotation_ids": [
+        44
+      ],
+      "node_name": "apartment/cabinet1_door_top_left",
+      "geometry_name": "body_96",
+      "mesh_file": "bodies/000096_apartment_cabinet1_door_top_left.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 142,
+      "face_count": 280,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          0.002841816173575682,
+          0.0,
+          0.5521197027303069
+        ],
+        [
+          -0.002841816173575682,
+          -0.9999959620322652,
+          0.0,
+          1.1565039452291392
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.475
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 97,
+      "name": "apartment/handle_cab1_top_door",
+      "source_id": "51a64f59-ac23-4dd0-b203-e82f0c1114e8",
+      "parent_id": 96,
+      "direct_semantic_annotation_ids": [
+        42
+      ],
+      "context_semantic_annotation_ids": [
+        43,
+        44
+      ],
+      "node_name": "apartment/handle_cab1_top_door",
+      "geometry_name": "body_97",
+      "mesh_file": "bodies/000097_apartment_handle_cab1_top_door.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 16,
+      "face_count": 28,
+      "world_transform": [
+        [
+          -0.9999959620322652,
+          2.2630141260121117e-06,
+          -0.0028418152725262417,
+          0.6056985125234917
+        ],
+        [
+          -0.002841816173575682,
+          -0.000796323495191699,
+          0.9999956449653801,
+          1.656671763572162
+        ],
+        [
+          0.0,
+          0.9999996829318346,
+          0.0007963267107332633,
+          1.4080000053901718
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 98,
+      "name": "apartment/furnitures_root",
+      "source_id": "f90d32c5-1cfa-4c7f-9c1f-09768270a102",
+      "parent_id": 0,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/furnitures_root",
+      "geometry_name": null,
+      "mesh_file": null,
+      "geometry_source": null,
+      "shape_types": [],
+      "vertex_count": 0,
+      "face_count": 0,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          8.85
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 99,
+      "name": "apartment/bedside_table",
+      "source_id": "28d77f57-fc8b-49bb-9ce6-9dd4d05483fc",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [
+        32
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/bedside_table",
+      "geometry_name": "body_99",
+      "mesh_file": "bodies/000099_apartment_bedside_table.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 47,
+      "face_count": 42,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          16.061
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.8796
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 100,
+      "name": "apartment/coffee_table",
+      "source_id": "11e7afda-8511-4018-be96-1f65f35cefec",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [
+        27
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/coffee_table",
+      "geometry_name": "body_100",
+      "mesh_file": "bodies/000100_apartment_coffee_table.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 1091,
+      "face_count": 1484,
+      "world_transform": [
+        [
+          -3.673205103346574e-06,
+          -0.9999999999932537,
+          0.0,
+          16.653399999999998
+        ],
+        [
+          0.9999999999932537,
+          -3.673205103346574e-06,
+          0.0,
+          2.77957
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 101,
+      "name": "apartment/coffee_table_drawer",
+      "source_id": "a08d6586-8e6f-40a3-b9a1-ce29dfadfcb1",
+      "parent_id": 100,
+      "direct_semantic_annotation_ids": [
+        17
+      ],
+      "context_semantic_annotation_ids": [
+        27
+      ],
+      "node_name": "apartment/coffee_table_drawer",
+      "geometry_name": "body_101",
+      "mesh_file": "bodies/000101_apartment_coffee_table_drawer.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 2022,
+      "face_count": 3056,
+      "world_transform": [
+        [
+          -3.673205103346574e-06,
+          -0.9999999999932537,
+          0.0,
+          16.653399999999998
+        ],
+        [
+          0.9999999999932537,
+          -3.673205103346574e-06,
+          0.0,
+          2.77957
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 102,
+      "name": "apartment/sofa",
+      "source_id": "98d45077-a0ea-416e-862e-3ea65b3d2a88",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [
+        16
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/sofa",
+      "geometry_name": "body_102",
+      "mesh_file": "bodies/000102_apartment_sofa.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 4292,
+      "face_count": 7568,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          17.0486
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          4.1596
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 103,
+      "name": "apartment/armchair",
+      "source_id": "fc02e314-bffc-4bd7-82a9-110b466b07c6",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/armchair",
+      "geometry_name": "body_103",
+      "mesh_file": "bodies/000103_apartment_armchair.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 4260,
+      "face_count": 7436,
+      "world_transform": [
+        [
+          -0.342055684892938,
+          -0.9396796839521556,
+          0.0,
+          16.8188
+        ],
+        [
+          0.9396796839521556,
+          -0.342055684892938,
+          0.0,
+          1.3709
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 104,
+      "name": "apartment/wardrobe",
+      "source_id": "2cc5a4e6-3267-4b31-b367-5cadfc3690ee",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [
+        87
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/wardrobe",
+      "geometry_name": "body_104",
+      "mesh_file": "bodies/000104_apartment_wardrobe.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 9352,
+      "face_count": 14976,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          18.5582
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.1169
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 105,
+      "name": "apartment/wardrobe_door_right",
+      "source_id": "7e44b126-da98-49c0-bc4f-eccaaac2dd45",
+      "parent_id": 104,
+      "direct_semantic_annotation_ids": [
+        36
+      ],
+      "context_semantic_annotation_ids": [
+        87
+      ],
+      "node_name": "apartment/wardrobe_door_right",
+      "geometry_name": "body_105",
+      "mesh_file": "bodies/000105_apartment_wardrobe_door_right.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 10251,
+      "face_count": 20132,
+      "world_transform": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          18.2336
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.6169
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 106,
+      "name": "apartment/wardrobe_door_right_handle",
+      "source_id": "ba16d9c9-9d97-4669-9873-0054371ac9e4",
+      "parent_id": 105,
+      "direct_semantic_annotation_ids": [
+        35
+      ],
+      "context_semantic_annotation_ids": [
+        36,
+        87
+      ],
+      "node_name": "apartment/wardrobe_door_right_handle",
+      "geometry_name": "body_106",
+      "mesh_file": "bodies/000106_apartment_wardrobe_door_right_handle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 56,
+      "face_count": 40,
+      "world_transform": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          18.201511
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.077413
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.973703
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 107,
+      "name": "apartment/wardrobe_door_left",
+      "source_id": "29773a94-44c8-4113-92ae-f85924fa6a6d",
+      "parent_id": 104,
+      "direct_semantic_annotation_ids": [
+        86
+      ],
+      "context_semantic_annotation_ids": [
+        87
+      ],
+      "node_name": "apartment/wardrobe_door_left",
+      "geometry_name": "body_107",
+      "mesh_file": "bodies/000107_apartment_wardrobe_door_left.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 15275,
+      "face_count": 20106,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          18.2336
+        ],
+        [
+          -0.0,
+          1.0,
+          0.0,
+          1.6169
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 108,
+      "name": "apartment/wardrobe_door_left_handle",
+      "source_id": "af97f39d-fa59-4038-899c-834f4919c54f",
+      "parent_id": 107,
+      "direct_semantic_annotation_ids": [
+        68
+      ],
+      "context_semantic_annotation_ids": [
+        86,
+        87
+      ],
+      "node_name": "apartment/wardrobe_door_left_handle",
+      "geometry_name": "body_108",
+      "mesh_file": "bodies/000108_apartment_wardrobe_door_left_handle.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 56,
+      "face_count": 40,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          18.201511
+        ],
+        [
+          -0.0,
+          1.0,
+          0.0,
+          1.156387
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.973703
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 109,
+      "name": "apartment/wall_coloksu_wall4",
+      "source_id": "d402e94c-cdcf-46b4-95c9-6d72ce08dcc3",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [
+        79
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/wall_coloksu_wall4",
+      "geometry_name": "body_109",
+      "mesh_file": "bodies/000109_apartment_wall_coloksu_wall4.ply",
+      "geometry_source": "collision",
+      "shape_types": [
+        "Box"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          18.919
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          2.461414656632166
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.53
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 110,
+      "name": "apartment/wall_coloksu_wall3",
+      "source_id": "c44bfb17-ab8c-4ee7-b02b-c1b1811b9a8b",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [
+        30
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/wall_coloksu_wall3",
+      "geometry_name": "body_110",
+      "mesh_file": "bodies/000110_apartment_wall_coloksu_wall3.ply",
+      "geometry_source": "collision",
+      "shape_types": [
+        "Box"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          0.0007963267107332633,
+          -0.9999996829318346,
+          0.0,
+          9.44381871812125
+        ],
+        [
+          0.9999996829318346,
+          0.0007963267107332633,
+          0.0,
+          4.93000492232143
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.53
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 111,
+      "name": "apartment/wall_coloksu_wall2",
+      "source_id": "fa2816aa-7fc7-4703-8e02-3e7414bb7267",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [
+        39
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/wall_coloksu_wall2",
+      "geometry_name": "body_111",
+      "mesh_file": "bodies/000111_apartment_wall_coloksu_wall2.ply",
+      "geometry_source": "collision",
+      "shape_types": [
+        "Box"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          -0.999999251202792,
+          0.000929224500718882,
+          -0.0007963263669357248,
+          -0.035051131511441014
+        ],
+        [
+          -0.0009292242060913743,
+          -0.9999995682708205,
+          -7.399662901901695e-07,
+          2.453303896608519
+        ],
+        [
+          -0.0007963267107332023,
+          0.0,
+          0.9999996829318346,
+          1.53
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 112,
+      "name": "apartment/wall_coloksu_wall1",
+      "source_id": "dd4069fa-3a00-4909-93fe-9cc7c98898e3",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [
+        26
+      ],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/wall_coloksu_wall1",
+      "geometry_name": "body_112",
+      "mesh_file": "bodies/000112_apartment_wall_coloksu_wall1.ply",
+      "geometry_source": "collision",
+      "shape_types": [
+        "Box"
+      ],
+      "vertex_count": 8,
+      "face_count": 12,
+      "world_transform": [
+        [
+          0.0008568465755902313,
+          0.9999996329066728,
+          6.823300314879083e-07,
+          9.446126194665592
+        ],
+        [
+          -0.9999993158386238,
+          0.0008568468472690892,
+          -0.0007963264184069806,
+          -0.021287491770010103
+        ],
+        [
+          -0.0007963267107332023,
+          0.0,
+          0.9999996829318346,
+          1.53
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 113,
+      "name": "apartment/windows",
+      "source_id": "30735761-685f-40cb-a7d8-ff9af7460792",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/windows",
+      "geometry_name": "body_113",
+      "mesh_file": "bodies/000113_apartment_windows.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 24521,
+      "face_count": 23268,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          8.85
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -0.2
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": 114,
+      "name": "apartment/walls",
+      "source_id": "1bad12e4-a0df-4315-95c3-cad9ac7e197f",
+      "parent_id": 98,
+      "direct_semantic_annotation_ids": [],
+      "context_semantic_annotation_ids": [],
+      "node_name": "apartment/walls",
+      "geometry_name": "body_114",
+      "mesh_file": "bodies/000114_apartment_walls.ply",
+      "geometry_source": "visual",
+      "shape_types": [
+        "Mesh"
+      ],
+      "vertex_count": 1275,
+      "face_count": 1246,
+      "world_transform": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          8.85
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -0.2
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "semantic_annotations": [
+    {
+      "id": 0,
+      "name": "Handle",
+      "source_id": "50dfa54f-73e4-4f09-a2b4-b3c4b8d727eb",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 85,
+      "body_ids": [
+        85
+      ],
+      "class_label": null
+    },
+    {
+      "id": 1,
+      "name": "Handle",
+      "source_id": "7599c2c6-a0da-4743-a62c-1a93da1a3e14",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 45,
+      "body_ids": [
+        45
+      ],
+      "class_label": null
+    },
+    {
+      "id": 2,
+      "name": "Drawer",
+      "source_id": "28a04f62-e3bd-4ffe-8566-8962f76d51e0",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 44,
+      "body_ids": [
+        44,
+        45
+      ],
+      "class_label": null
+    },
+    {
+      "id": 3,
+      "name": "Drawer",
+      "source_id": "2a7a7590-a1e1-4080-8796-013cefd1c09b",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 42,
+      "body_ids": [
+        42
+      ],
+      "class_label": null
+    },
+    {
+      "id": 4,
+      "name": "Handle",
+      "source_id": "7fcca93a-6d52-41c0-9938-80552cfb2e9a",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 29,
+      "body_ids": [
+        29
+      ],
+      "class_label": null
+    },
+    {
+      "id": 5,
+      "name": "Drawer",
+      "source_id": "a857f623-65e9-4770-9224-e472d418185e",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 28,
+      "body_ids": [
+        28,
+        29
+      ],
+      "class_label": null
+    },
+    {
+      "id": 6,
+      "name": "Handle",
+      "source_id": "e1ff019c-09a0-4122-9997-da4c80911df6",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 20,
+      "body_ids": [
+        20
+      ],
+      "class_label": null
+    },
+    {
+      "id": 7,
+      "name": "Handle",
+      "source_id": "e0d1355c-37dd-4630-86c7-69197dae7e26",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 78,
+      "body_ids": [
+        78
+      ],
+      "class_label": null
+    },
+    {
+      "id": 8,
+      "name": "Drawer",
+      "source_id": "6031f6c2-ba5a-4cfd-a208-13e5cabc4ae0",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 86,
+      "body_ids": [
+        86
+      ],
+      "class_label": null
+    },
+    {
+      "id": 9,
+      "name": "Drawer",
+      "source_id": "3fef28a1-e748-4b94-86c6-d4901ae50570",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 87,
+      "body_ids": [
+        87
+      ],
+      "class_label": null
+    },
+    {
+      "id": 10,
+      "name": "Door",
+      "source_id": "765fb6df-2731-4a01-99d0-726a20ed781a",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 84,
+      "body_ids": [
+        84,
+        85
+      ],
+      "class_label": null
+    },
+    {
+      "id": 11,
+      "name": "Cabinet",
+      "source_id": "5cf76337-8413-4f9d-92d9-bbeff2242141",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 82,
+      "body_ids": [
+        82,
+        83,
+        84,
+        85,
+        86,
+        87
+      ],
+      "class_label": null
+    },
+    {
+      "id": 12,
+      "name": "Handle",
+      "source_id": "305845a2-71fb-4109-9dc9-a29754c49dd9",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 36,
+      "body_ids": [
+        36
+      ],
+      "class_label": null
+    },
+    {
+      "id": 13,
+      "name": "Drawer",
+      "source_id": "11f7296e-4e0d-43e3-9ee0-7be08591bc96",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 35,
+      "body_ids": [
+        35,
+        36
+      ],
+      "class_label": null
+    },
+    {
+      "id": 14,
+      "name": "Handle",
+      "source_id": "7e6601e7-559e-412a-9dfe-9c563cee7b22",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 41,
+      "body_ids": [
+        41
+      ],
+      "class_label": null
+    },
+    {
+      "id": 15,
+      "name": "Drawer",
+      "source_id": "4d8fb713-b001-4c7c-b83e-5b04c95bdcc7",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 40,
+      "body_ids": [
+        40,
+        41
+      ],
+      "class_label": null
+    },
+    {
+      "id": 16,
+      "name": "Sofa",
+      "source_id": "c3230344-aa4b-4e4c-bf0a-66ef87903074",
+      "type_name": "Sofa",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Sofa",
+      "root_body_id": 102,
+      "body_ids": [
+        102
+      ],
+      "class_label": null
+    },
+    {
+      "id": 17,
+      "name": "Drawer",
+      "source_id": "e746c21c-f1d6-42ef-9cd8-97e69e361480",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 101,
+      "body_ids": [
+        101
+      ],
+      "class_label": null
+    },
+    {
+      "id": 18,
+      "name": "CounterTop",
+      "source_id": "1214c988-088e-4a52-94bf-2de41c88f875",
+      "type_name": "CounterTop",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.CounterTop",
+      "root_body_id": 6,
+      "body_ids": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "class_label": null
+    },
+    {
+      "id": 19,
+      "name": "Handle",
+      "source_id": "857fbafd-0fe9-48fa-9eb5-f53bdc03d6f2",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 68,
+      "body_ids": [
+        68
+      ],
+      "class_label": null
+    },
+    {
+      "id": 20,
+      "name": "Handle",
+      "source_id": "27fbd61a-23e6-4dbb-be56-0ab60c3d5ea5",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 22,
+      "body_ids": [
+        22
+      ],
+      "class_label": null
+    },
+    {
+      "id": 21,
+      "name": "Drawer",
+      "source_id": "469ec412-96ec-4f6a-bbd6-b8c20703cdd6",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 21,
+      "body_ids": [
+        21,
+        22
+      ],
+      "class_label": null
+    },
+    {
+      "id": 22,
+      "name": "Drawer",
+      "source_id": "a608616f-f6e7-4dfb-97c9-f245b2a5543f",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 19,
+      "body_ids": [
+        19,
+        20
+      ],
+      "class_label": null
+    },
+    {
+      "id": 23,
+      "name": "Handle",
+      "source_id": "89ba64bb-9284-4ba4-8d71-29ac935565f1",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 24,
+      "body_ids": [
+        24
+      ],
+      "class_label": null
+    },
+    {
+      "id": 24,
+      "name": "Drawer",
+      "source_id": "22619ec9-8d13-4451-85f1-8aa1f57f4481",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 23,
+      "body_ids": [
+        23,
+        24
+      ],
+      "class_label": null
+    },
+    {
+      "id": 25,
+      "name": "Cabinet",
+      "source_id": "bdf60b71-ce14-4a7b-b488-8db39fcebb3a",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 18,
+      "body_ids": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "class_label": null
+    },
+    {
+      "id": 26,
+      "name": "Wall",
+      "source_id": "81ef40ee-29ae-4284-be9d-838b9428ad53",
+      "type_name": "Wall",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Wall",
+      "root_body_id": 112,
+      "body_ids": [
+        112
+      ],
+      "class_label": null
+    },
+    {
+      "id": 27,
+      "name": "CoffeeTable",
+      "source_id": "0e3652a7-b50e-4d39-872c-254f9f4c2408",
+      "type_name": "CoffeeTable",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.CoffeeTable",
+      "root_body_id": 100,
+      "body_ids": [
+        100,
+        101
+      ],
+      "class_label": null
+    },
+    {
+      "id": 28,
+      "name": "Handle",
+      "source_id": "f1acb22e-2b4c-4a22-88c2-30a1494dbb11",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 70,
+      "body_ids": [
+        70
+      ],
+      "class_label": null
+    },
+    {
+      "id": 29,
+      "name": "Drawer",
+      "source_id": "6be3c7ec-e97c-418b-9ba9-2e955b661d22",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 69,
+      "body_ids": [
+        69,
+        70
+      ],
+      "class_label": null
+    },
+    {
+      "id": 30,
+      "name": "Wall",
+      "source_id": "0a9cb9c8-a6df-4e77-863d-5a5581bc3d02",
+      "type_name": "Wall",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Wall",
+      "root_body_id": 110,
+      "body_ids": [
+        110
+      ],
+      "class_label": null
+    },
+    {
+      "id": 31,
+      "name": "Table",
+      "source_id": "5b2b4de8-1c4f-449a-a2dc-a16001967571",
+      "type_name": "Table",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Table",
+      "root_body_id": 1,
+      "body_ids": [
+        1
+      ],
+      "class_label": null
+    },
+    {
+      "id": 32,
+      "name": "SideTable",
+      "source_id": "ee7804d8-803f-4c29-8de9-03ecb671dc04",
+      "type_name": "SideTable",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.SideTable",
+      "root_body_id": 99,
+      "body_ids": [
+        99
+      ],
+      "class_label": null
+    },
+    {
+      "id": 33,
+      "name": "Handle",
+      "source_id": "9f8b42b5-7eff-47f3-a45f-4aa11c96e800",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 92,
+      "body_ids": [
+        92
+      ],
+      "class_label": null
+    },
+    {
+      "id": 34,
+      "name": "Drawer",
+      "source_id": "23316920-ea02-4ec3-8c71-a2437c11fffd",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 91,
+      "body_ids": [
+        91,
+        92
+      ],
+      "class_label": null
+    },
+    {
+      "id": 35,
+      "name": "Handle",
+      "source_id": "462bc29d-acbf-4c38-b1e3-e12dfb4b310d",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 106,
+      "body_ids": [
+        106
+      ],
+      "class_label": null
+    },
+    {
+      "id": 36,
+      "name": "Door",
+      "source_id": "d88664b1-b9cd-46d3-9175-2565297aa0fb",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 105,
+      "body_ids": [
+        105,
+        106
+      ],
+      "class_label": null
+    },
+    {
+      "id": 37,
+      "name": "Handle",
+      "source_id": "2dc845c1-d039-4118-94f7-b2338115f7ab",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 81,
+      "body_ids": [
+        81
+      ],
+      "class_label": null
+    },
+    {
+      "id": 38,
+      "name": "Door",
+      "source_id": "fd9b5c55-89c9-4d40-8932-fcfdeb9e77be",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 80,
+      "body_ids": [
+        80,
+        81
+      ],
+      "class_label": null
+    },
+    {
+      "id": 39,
+      "name": "Wall",
+      "source_id": "3736569b-7f9c-4dd9-8a0d-ab06b4371926",
+      "type_name": "Wall",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Wall",
+      "root_body_id": 111,
+      "body_ids": [
+        111
+      ],
+      "class_label": null
+    },
+    {
+      "id": 40,
+      "name": "Handle",
+      "source_id": "8f626f24-f072-494f-b00b-4c5651adb196",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 94,
+      "body_ids": [
+        94
+      ],
+      "class_label": null
+    },
+    {
+      "id": 41,
+      "name": "Drawer",
+      "source_id": "3c16121c-29f2-495c-a3f7-aa3d54264cb4",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 93,
+      "body_ids": [
+        93,
+        94
+      ],
+      "class_label": null
+    },
+    {
+      "id": 42,
+      "name": "Handle",
+      "source_id": "af520bb9-baca-4532-9ac4-34cb21c285fb",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 97,
+      "body_ids": [
+        97
+      ],
+      "class_label": null
+    },
+    {
+      "id": 43,
+      "name": "Door",
+      "source_id": "01738ad1-d73b-423f-8f87-e7b35bad665a",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 96,
+      "body_ids": [
+        96,
+        97
+      ],
+      "class_label": null
+    },
+    {
+      "id": 44,
+      "name": "Cabinet",
+      "source_id": "ac3ea592-e204-4526-a737-883389c5b19e",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 88,
+      "body_ids": [
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97
+      ],
+      "class_label": null
+    },
+    {
+      "id": 45,
+      "name": "Handle",
+      "source_id": "55778704-bc13-4830-aa6f-ceaa17f430c4",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 59,
+      "body_ids": [
+        59
+      ],
+      "class_label": null
+    },
+    {
+      "id": 46,
+      "name": "Drawer",
+      "source_id": "283b5593-2f64-4a36-9b48-e10f917e76bf",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 58,
+      "body_ids": [
+        58,
+        59
+      ],
+      "class_label": null
+    },
+    {
+      "id": 47,
+      "name": "Handle",
+      "source_id": "92a5cf7a-26f5-4860-a5ac-b7e079777708",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 57,
+      "body_ids": [
+        57
+      ],
+      "class_label": null
+    },
+    {
+      "id": 48,
+      "name": "Drawer",
+      "source_id": "028a7403-5021-44b0-9f1e-0ce1e80b671b",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 56,
+      "body_ids": [
+        56,
+        57
+      ],
+      "class_label": null
+    },
+    {
+      "id": 49,
+      "name": "Handle",
+      "source_id": "1d681bbc-1afe-42e8-9513-0f26c044b095",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 61,
+      "body_ids": [
+        61
+      ],
+      "class_label": null
+    },
+    {
+      "id": 50,
+      "name": "Drawer",
+      "source_id": "fbbffe6a-9d23-44dd-83bf-374132ba625d",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 60,
+      "body_ids": [
+        60,
+        61
+      ],
+      "class_label": null
+    },
+    {
+      "id": 51,
+      "name": "Cabinet",
+      "source_id": "021d0671-4691-475c-873f-3d4081273ed3",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 55,
+      "body_ids": [
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61
+      ],
+      "class_label": null
+    },
+    {
+      "id": 52,
+      "name": "Handle",
+      "source_id": "1ebd1c2e-83d6-4533-a328-22f4c4b889a2",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 66,
+      "body_ids": [
+        66
+      ],
+      "class_label": null
+    },
+    {
+      "id": 53,
+      "name": "Door",
+      "source_id": "380c98b8-5f10-414a-b261-e68f9435c688",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 54,
+      "body_ids": [
+        54
+      ],
+      "class_label": null
+    },
+    {
+      "id": 54,
+      "name": "Cabinet",
+      "source_id": "c6b5e976-f822-4ba9-94c7-1dc8e5b11311",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 53,
+      "body_ids": [
+        53,
+        54
+      ],
+      "class_label": null
+    },
+    {
+      "id": 55,
+      "name": "Oven",
+      "source_id": "23437508-0fb3-4a41-9030-2916e7c0cfda",
+      "type_name": "Oven",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Oven",
+      "root_body_id": 95,
+      "body_ids": [
+        95
+      ],
+      "class_label": null
+    },
+    {
+      "id": 56,
+      "name": "Drawer",
+      "source_id": "6e367e88-3ee3-452c-a3d6-ca7d6fc902da",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 65,
+      "body_ids": [
+        65,
+        66
+      ],
+      "class_label": null
+    },
+    {
+      "id": 57,
+      "name": "Drawer",
+      "source_id": "c2512b2f-1820-4e22-8613-40a3fe145ef6",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 67,
+      "body_ids": [
+        67,
+        68
+      ],
+      "class_label": null
+    },
+    {
+      "id": 58,
+      "name": "Cabinet",
+      "source_id": "ba682798-fe7d-4802-aea9-e58e3b6ad7c6",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 62,
+      "body_ids": [
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70
+      ],
+      "class_label": null
+    },
+    {
+      "id": 59,
+      "name": "Door",
+      "source_id": "24a80725-c3a8-4d80-931b-6962c437ebce",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 72,
+      "body_ids": [
+        72,
+        73,
+        74
+      ],
+      "class_label": null
+    },
+    {
+      "id": 60,
+      "name": "CoffeeMachine",
+      "source_id": "68c3a46c-c57c-491b-82d3-46018cf0c1c3",
+      "type_name": "CoffeeMachine",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.CoffeeMachine",
+      "root_body_id": 64,
+      "body_ids": [
+        64
+      ],
+      "class_label": null
+    },
+    {
+      "id": 61,
+      "name": "Handle",
+      "source_id": "a196dabf-4cdb-47a8-b30b-1cfa83ffa527",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 47,
+      "body_ids": [
+        47
+      ],
+      "class_label": null
+    },
+    {
+      "id": 62,
+      "name": "Handle",
+      "source_id": "448fc87d-4c17-4bb9-913a-61ec5a33dc88",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 27,
+      "body_ids": [
+        27
+      ],
+      "class_label": null
+    },
+    {
+      "id": 63,
+      "name": "Drawer",
+      "source_id": "34b23213-3215-46ee-92fc-69d26592177b",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 26,
+      "body_ids": [
+        26,
+        27
+      ],
+      "class_label": null
+    },
+    {
+      "id": 64,
+      "name": "Handle",
+      "source_id": "464ddf38-34f2-4b44-aad9-3fa800180dad",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 31,
+      "body_ids": [
+        31
+      ],
+      "class_label": null
+    },
+    {
+      "id": 65,
+      "name": "Drawer",
+      "source_id": "bec67292-96a3-433c-8400-ce9a25dfdbd0",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 30,
+      "body_ids": [
+        30,
+        31
+      ],
+      "class_label": null
+    },
+    {
+      "id": 66,
+      "name": "Cabinet",
+      "source_id": "818e10b1-f2a7-4777-b9b6-2f69b8597c59",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 25,
+      "body_ids": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "class_label": null
+    },
+    {
+      "id": 67,
+      "name": "CounterTop",
+      "source_id": "d19a109c-a850-48e8-9a32-45e4a3d934d7",
+      "type_name": "CounterTop",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.CounterTop",
+      "root_body_id": 63,
+      "body_ids": [
+        63,
+        64
+      ],
+      "class_label": null
+    },
+    {
+      "id": 68,
+      "name": "Handle",
+      "source_id": "d85e62e2-77ee-4714-a741-4041621db119",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 108,
+      "body_ids": [
+        108
+      ],
+      "class_label": null
+    },
+    {
+      "id": 69,
+      "name": "Cabinet",
+      "source_id": "fbc061cf-37e4-4135-96ff-0085b75a2a50",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 39,
+      "body_ids": [
+        39,
+        40,
+        41,
+        42
+      ],
+      "class_label": null
+    },
+    {
+      "id": 70,
+      "name": "Cooktop",
+      "source_id": "32320f94-bd7c-4c95-8a89-3451a02a5e31",
+      "type_name": "Cooktop",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cooktop",
+      "root_body_id": 13,
+      "body_ids": [
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "class_label": null
+    },
+    {
+      "id": 71,
+      "name": "Sink",
+      "source_id": "38932e87-d103-47f8-bad7-829e7cfbb54c",
+      "type_name": "Sink",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Sink",
+      "root_body_id": 9,
+      "body_ids": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "class_label": null
+    },
+    {
+      "id": 72,
+      "name": "ShelfLayer",
+      "source_id": "d1a381e2-b5a0-4d49-9289-04a28bcd677f",
+      "type_name": "ShelfLayer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.ShelfLayer",
+      "root_body_id": 90,
+      "body_ids": [
+        90
+      ],
+      "class_label": null
+    },
+    {
+      "id": 73,
+      "name": "Handle",
+      "source_id": "ecdd66ac-9fa3-4cc5-828c-d4714a220ead",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 38,
+      "body_ids": [
+        38
+      ],
+      "class_label": null
+    },
+    {
+      "id": 74,
+      "name": "Drawer",
+      "source_id": "a2eee4e3-8af8-4a05-b1cc-0e6e588448bf",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 37,
+      "body_ids": [
+        37,
+        38
+      ],
+      "class_label": null
+    },
+    {
+      "id": 75,
+      "name": "Door",
+      "source_id": "b893c9d1-14bf-48b2-9e06-0b8ae5dcfe5a",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 77,
+      "body_ids": [
+        77,
+        78
+      ],
+      "class_label": null
+    },
+    {
+      "id": 76,
+      "name": "Cabinet",
+      "source_id": "aea54707-1e9d-47e1-8995-55d4bad9c86e",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 75,
+      "body_ids": [
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81
+      ],
+      "class_label": null
+    },
+    {
+      "id": 77,
+      "name": "Handle",
+      "source_id": "0e4cc937-7305-4acf-97b1-30e08b137a83",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 34,
+      "body_ids": [
+        34
+      ],
+      "class_label": null
+    },
+    {
+      "id": 78,
+      "name": "Drawer",
+      "source_id": "d05354a2-ad39-4ffc-b3aa-fc9c4f01c6f5",
+      "type_name": "Drawer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Drawer",
+      "root_body_id": 33,
+      "body_ids": [
+        33,
+        34
+      ],
+      "class_label": null
+    },
+    {
+      "id": 79,
+      "name": "Wall",
+      "source_id": "d1c3e2a7-f1f7-4fa9-bf6d-52aede5960c0",
+      "type_name": "Wall",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Wall",
+      "root_body_id": 109,
+      "body_ids": [
+        109
+      ],
+      "class_label": null
+    },
+    {
+      "id": 80,
+      "name": "Cabinet",
+      "source_id": "47bfdfca-2e15-404d-aa10-052c522ac245",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 32,
+      "body_ids": [
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "class_label": null
+    },
+    {
+      "id": 81,
+      "name": "ShelfLayer",
+      "source_id": "3353d694-0757-4ecb-8131-547487d3d59d",
+      "type_name": "ShelfLayer",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.ShelfLayer",
+      "root_body_id": 89,
+      "body_ids": [
+        89
+      ],
+      "class_label": null
+    },
+    {
+      "id": 82,
+      "name": "Door",
+      "source_id": "4f960cf5-3a9b-4df7-aa04-b845faaa8b5b",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 46,
+      "body_ids": [
+        46,
+        47
+      ],
+      "class_label": null
+    },
+    {
+      "id": 83,
+      "name": "Dishwasher",
+      "source_id": "76d03661-4550-4b79-9cb3-7eb945a0b99e",
+      "type_name": "Dishwasher",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Dishwasher",
+      "root_body_id": 43,
+      "body_ids": [
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "class_label": null
+    },
+    {
+      "id": 84,
+      "name": "Cabinet",
+      "source_id": "4db047f4-f256-4bf3-86a8-a418ec7cabc9",
+      "type_name": "Cabinet",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Cabinet",
+      "root_body_id": 71,
+      "body_ids": [
+        71,
+        72,
+        73,
+        74
+      ],
+      "class_label": null
+    },
+    {
+      "id": 85,
+      "name": "Handle",
+      "source_id": "b97c04a0-78d8-4ce2-82b3-5e218e5006e4",
+      "type_name": "Handle",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Handle",
+      "root_body_id": 74,
+      "body_ids": [
+        74
+      ],
+      "class_label": null
+    },
+    {
+      "id": 86,
+      "name": "Door",
+      "source_id": "4b89aeb2-c85a-48a1-88eb-8228ae125427",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 107,
+      "body_ids": [
+        107,
+        108
+      ],
+      "class_label": null
+    },
+    {
+      "id": 87,
+      "name": "Wardrobe",
+      "source_id": "a189d3cf-4efb-45c5-a632-f90cd436da61",
+      "type_name": "Wardrobe",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Wardrobe",
+      "root_body_id": 104,
+      "body_ids": [
+        104,
+        105,
+        106,
+        107,
+        108
+      ],
+      "class_label": null
+    },
+    {
+      "id": 88,
+      "name": "Door",
+      "source_id": "4253f1c2-e452-4394-9388-cd5a25213e6d",
+      "type_name": "Door",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.Door",
+      "root_body_id": 73,
+      "body_ids": [
+        73,
+        74
+      ],
+      "class_label": null
+    },
+    {
+      "id": 89,
+      "name": "KitchenIsland",
+      "source_id": "3578747d-b5de-4d49-8565-60f05a398ecc",
+      "type_name": "KitchenIsland",
+      "qualified_type_name": "semantic_digital_twin.semantic_annotations.semantic_annotations.KitchenIsland",
+      "root_body_id": 3,
+      "body_ids": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "class_label": null
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "__json_type__": "experiments.warsaw.evaluation.source_ground_truth.records.FrozenScope",
+  "draft_digest": "a1173a2c53dc27a1cca92470eddd861d1c9df869bb325e3c68bb64f2241b474a",
+  "review_digest": "d16914f92bcfe569356299622660eca8b04f0f31ae8e41e1b254fb67515d2f6a",
+  "geometry_digest": "f4b8fddce00fdb09c28381c0e6d830a8e55cf158e74a4321b0c1b062c3d7f609",
+  "source_face_count": 5064518,
+  "judged_face_count": 2179876,
+  "unjudged_in_scope_faces": 424573,
+  "out_of_scope_faces": 2460069,
+  "judged_surface_area": 49.601377253405836,
+  "unjudged_in_scope_area": 6.129732493982629,
+  "unobserved_ancestor_identifiers": {
+    "__collection_type__": "builtins.list",
+    "__items__": [
+      3
+    ]
+  }
+}

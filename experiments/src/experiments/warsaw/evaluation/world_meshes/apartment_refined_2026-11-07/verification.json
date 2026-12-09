@@ -1,0 +1,13 @@
+{
+  "refreshed_utc": "2026-11-07T10:54:22.461076+00:00",
+  "world_valid": true,
+  "body_count": 115,
+  "annotation_count": 90,
+  "glb_geometry_count": 102,
+  "geometry_policy": "visual_with_collision_fallback",
+  "source_sha256": "d36f30293060c5937d82bc43ba1c8d02592c2b75e46480b5163b1f1bc922a7a8",
+  "upper_oven_handle": {
+    "center_height_m": 1.408000003859664,
+    "maximum_vertex_error_m": 0.0
+  }
+}

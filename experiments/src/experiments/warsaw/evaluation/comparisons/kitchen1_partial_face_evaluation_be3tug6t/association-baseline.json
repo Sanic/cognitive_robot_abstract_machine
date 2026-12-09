@@ -1,0 +1,297 @@
+{
+  "protocol": "Same reviewed ground-truth parts and full predicted face sets. Only saved CAD links eligible; retain the highest-IoU link per GT target, with IoU >= 0.5. Unmatched predictions with less than half their faces annotated are outside scope.",
+  "cad": {
+    "matches": 43,
+    "prediction_precision_denominator": 101,
+    "recall": 0.671875,
+    "precision": 0.42574257425742573,
+    "outside": 37,
+    "matched_pairs": [
+      {
+        "body": "door_13",
+        "target": "apartment/oven",
+        "target_identifier": 95,
+        "face_iou": 0.755144217809327
+      },
+      {
+        "body": "drawer_19",
+        "target": "apartment/cabinet5_drawer_middle",
+        "target_identifier": 67,
+        "face_iou": 0.950852557673019
+      },
+      {
+        "body": "handle_12",
+        "target": "apartment/handle_cab5_m",
+        "target_identifier": 68,
+        "face_iou": 0.7238805970149254
+      },
+      {
+        "body": "drawer_23",
+        "target": "apartment/cabinet1_drawer_middle",
+        "target_identifier": 93,
+        "face_iou": 0.9379947229551451
+      },
+      {
+        "body": "handle_19",
+        "target": "apartment/handle_cab5_t",
+        "target_identifier": 70,
+        "face_iou": 0.693089430894309
+      },
+      {
+        "body": "drawer_21",
+        "target": "apartment/cabinet5_drawer_top",
+        "target_identifier": 69,
+        "face_iou": 0.8975903614457831
+      },
+      {
+        "body": "drawer_18",
+        "target": "apartment/cabinet4_door_bottom",
+        "target_identifier": 73,
+        "face_iou": 0.7768021237492342
+      },
+      {
+        "body": "handle_7",
+        "target": "apartment/handle_cab4_door_bottom",
+        "target_identifier": 74,
+        "face_iou": 0.5630841121495327
+      },
+      {
+        "body": "handle_9",
+        "target": "apartment/handle_cab6_b",
+        "target_identifier": 57,
+        "face_iou": 0.6284779050736498
+      },
+      {
+        "body": "drawer_17",
+        "target": "apartment/cabinet6_drawer_bottom",
+        "target_identifier": 56,
+        "face_iou": 0.9342696629213483
+      },
+      {
+        "body": "drawer_15",
+        "target": "apartment/cabinet5_drawer_bottom",
+        "target_identifier": 65,
+        "face_iou": 0.9823478760045924
+      },
+      {
+        "body": "handle_1",
+        "target": "apartment/handle_cab5_b",
+        "target_identifier": 66,
+        "face_iou": 0.8440366972477065
+      },
+      {
+        "body": "door_10",
+        "target": "apartment/cabinet1_door_top_left",
+        "target_identifier": 96,
+        "face_iou": 0.9780024509803922
+      },
+      {
+        "body": "handle_23",
+        "target": "apartment/handle_cab1_top_door",
+        "target_identifier": 97,
+        "face_iou": 0.6016260162601627
+      },
+      {
+        "body": "drawer_6",
+        "target": "apartment/cabinet3_door_bottom_left",
+        "target_identifier": 77,
+        "face_iou": 0.9387482366916623
+      },
+      {
+        "body": "cabinet_11",
+        "target": "apartment/cabinet6",
+        "target_identifier": 55,
+        "face_iou": 0.9396339797869434
+      },
+      {
+        "body": "drawer_22",
+        "target": "apartment/cabinet6_drawer_top",
+        "target_identifier": 60,
+        "face_iou": 0.8904823989569752
+      },
+      {
+        "body": "handle_18",
+        "target": "apartment/handle_cab6_t",
+        "target_identifier": 61,
+        "face_iou": 0.6469344608879493
+      },
+      {
+        "body": "drawer_16",
+        "target": "apartment/cabinet6_drawer_middle",
+        "target_identifier": 58,
+        "face_iou": 0.9599860821155184
+      },
+      {
+        "body": "handle_6",
+        "target": "apartment/handle_cab6_m",
+        "target_identifier": 59,
+        "face_iou": 0.7869158878504673
+      },
+      {
+        "body": "drawer_5",
+        "target": "apartment/cabinet1_drawer_bottom",
+        "target_identifier": 91,
+        "face_iou": 0.9127155172413793
+      },
+      {
+        "body": "handle_8",
+        "target": "apartment/handle_cab1_drawer_bottom",
+        "target_identifier": 92,
+        "face_iou": 0.7064846416382252
+      },
+      {
+        "body": "door_8",
+        "target": "apartment/cabinet3_door_top_left",
+        "target_identifier": 80,
+        "face_iou": 0.9829488465396189
+      },
+      {
+        "body": "handle_16",
+        "target": "apartment/handle_cab3_door_top",
+        "target_identifier": 81,
+        "face_iou": 0.7380952380952381
+      },
+      {
+        "body": "cabinet_6",
+        "target": "apartment/cabinet4",
+        "target_identifier": 71,
+        "face_iou": 0.8515931907463989
+      },
+      {
+        "body": "drawer_2",
+        "target": "apartment/cabinet4_door_top",
+        "target_identifier": 72,
+        "face_iou": 0.6587084560370214
+      },
+      {
+        "body": "cabinet_4",
+        "target": "apartment/cabinet3",
+        "target_identifier": 75,
+        "face_iou": 0.9387927072161789
+      },
+      {
+        "body": "door_2",
+        "target": "apartment/cabinet12_door",
+        "target_identifier": 54,
+        "face_iou": 0.6596297499188049
+      },
+      {
+        "body": "door_1",
+        "target": "apartment/cabinet2_door_left",
+        "target_identifier": 84,
+        "face_iou": 0.9764287126754994
+      },
+      {
+        "body": "handle_10",
+        "target": "apartment/handle_cab2_door",
+        "target_identifier": 85,
+        "face_iou": 0.8778054862842892
+      },
+      {
+        "body": "countertop_2",
+        "target": "apartment/countertop",
+        "target_identifier": 63,
+        "face_iou": 0.9969410456062291
+      },
+      {
+        "body": "drawer_13",
+        "target": "apartment/cabinet9_drawer_middle",
+        "target_identifier": 35,
+        "face_iou": 0.9078449053201082
+      },
+      {
+        "body": "drawer_12",
+        "target": "apartment/cabinet10_drawer_top",
+        "target_identifier": 30,
+        "face_iou": 0.850909090909091
+      },
+      {
+        "body": "sink_1",
+        "target": "apartment/sink",
+        "target_identifier": 9,
+        "face_iou": 0.9927965947538836
+      },
+      {
+        "body": "drawer_10",
+        "target": "apartment/cabinet11_drawer_middle",
+        "target_identifier": 21,
+        "face_iou": 0.9390749050742146
+      },
+      {
+        "body": "door_7",
+        "target": "apartment/cabinet7_door_bottom_left",
+        "target_identifier": 46,
+        "face_iou": 0.9422156182928842
+      },
+      {
+        "body": "door_4",
+        "target": "apartment/cabinet8_drawer_bottom",
+        "target_identifier": 40,
+        "face_iou": 0.9352267359470949
+      },
+      {
+        "body": "drawer_14",
+        "target": "apartment/cabinet9_drawer_top",
+        "target_identifier": 37,
+        "face_iou": 0.8060435699226985
+      },
+      {
+        "body": "drawer_11",
+        "target": "apartment/cabinet10_drawer_middle",
+        "target_identifier": 28,
+        "face_iou": 0.944
+      },
+      {
+        "body": "drawer_9",
+        "target": "apartment/cabinet9_drawer_bottom",
+        "target_identifier": 33,
+        "face_iou": 0.9564500164962059
+      },
+      {
+        "body": "drawer_8",
+        "target": "apartment/cabinet10_drawer_bottom",
+        "target_identifier": 26,
+        "face_iou": 0.9605688429217841
+      },
+      {
+        "body": "handle_2",
+        "target": "apartment/handle_cab10_b",
+        "target_identifier": 27,
+        "face_iou": 0.8557046979865772
+      },
+      {
+        "body": "drawer_7",
+        "target": "apartment/cabinet11_drawer_bottom",
+        "target_identifier": 19,
+        "face_iou": 0.8733258599327394
+      }
+    ]
+  },
+  "face": {
+    "matches": 47,
+    "prediction_precision_denominator": 101,
+    "recall": 0.734375,
+    "precision": 0.46534653465346537,
+    "outside": 37
+  },
+  "face_only": [
+    [
+      "faucet_1",
+      "apartment/tap_body"
+    ],
+    [
+      "floor_1",
+      "Floor"
+    ],
+    [
+      "kitchen_island_1",
+      "apartment/island_back"
+    ],
+    [
+      "wall_1",
+      "apartment/walls"
+    ]
+  ],
+  "cad_only": [],
+  "saved_cad_links_with_reviewed_target": 93
+}
