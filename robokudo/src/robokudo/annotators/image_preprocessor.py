@@ -159,6 +159,14 @@ class ImagePreprocessorAnnotator(BaseAnnotator[ImagePreprocessorDescriptor]):
         COLOR = "color"
         DEPTH = "depth"
 
+        def select_for_key(self, *, key: int) -> ImagePreprocessorAnnotator.ViewMode:
+            """Select color with 1 or depth with 2, keeping the mode for other keys."""
+            if key == ord("1"):
+                return self.COLOR
+            if key == ord("2"):
+                return self.DEPTH
+            return self
+
     def __post_init__(self) -> None:
         """Initialize annotator resources after :meth:`robokudo.annotators.core.BaseAnnotator.__post_init__`."""
         super().__post_init__()
@@ -196,7 +204,4 @@ class ImagePreprocessorAnnotator(BaseAnnotator[ImagePreprocessorDescriptor]):
         * '1': Switch to color view mode
         * '2': Switch to depth view mode
         """
-        if key == ord("1"):
-            self.display_mode = self.ViewMode.COLOR
-        if key == ord("2"):
-            self.display_mode = self.ViewMode.DEPTH
+        self.display_mode = self.display_mode.select_for_key(key=key)

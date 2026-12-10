@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.image_preprocessor import (
+    ImagePreprocessorAnnotator as LegacyImagePreprocessorAnnotator,
     ImagePreprocessorParameters,
     RGBDPointCloudBuilder,
 )
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
 @dataclass(eq=False, repr=False, kw_only=True)
 class ImagePreprocessorAnnotator(AnnotatorNode):
     """
-    Show the color image and reconstruct its geometry from depth.
+    Reconstruct geometry from depth and show either of the source images.
     """
 
     parameters: ImagePreprocessorParameters = field(
@@ -35,11 +36,30 @@ class ImagePreprocessorAnnotator(AnnotatorNode):
     Settings for constructing the cloud in camera coordinates.
     """
 
+    display_mode: LegacyImagePreprocessorAnnotator.ViewMode = (
+        LegacyImagePreprocessorAnnotator.ViewMode.COLOR
+    )
+    """
+    Which source image the next frame publishes alongside the point cloud.
+    """
+
+    def key_callback(self, *, key: int) -> None:
+        """
+        Extend :meth:`AnnotatorNode.key_callback` with color and depth selection.
+        """
+        self.display_mode = self.display_mode.select_for_key(key=key)
+
     def annotate(self, *, cas: CAS) -> bool:
         frame = RGBDPointCloudBuilder(
             depth_truncation=self.parameters.depth_truncation
         ).populate_cas(cas=cas)
         output = self.get_annotator_output_struct()
-        output.set_image(img=frame.color)
+        output.set_image(
+            img=(
+                frame.depth
+                if self.display_mode is LegacyImagePreprocessorAnnotator.ViewMode.DEPTH
+                else frame.color
+            )
+        )
         output.set_geometries(geometries=frame.cloud)
         return True

@@ -1,5 +1,5 @@
 """
-Show RGB-D reconstruction and cropping on the Kinect topics used by demo.py.
+Run tabletop segmentation on the Kinect topics used by the legacy demo.
 """
 
 from __future__ import annotations
@@ -11,7 +11,12 @@ from dataclasses import dataclass
 from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.statechart.image_preprocessor import ImagePreprocessorAnnotator
+from robokudo.annotators.statechart.plane import PlaneAnnotator
+from robokudo.annotators.statechart.pointcloud_cluster_extractor import (
+    PointCloudClusterExtractor,
+)
 from robokudo.annotators.statechart.pointcloud_crop import PointcloudCropAnnotator
+from robokudo.annotators.statechart.world_updating import WorldUpdatingAnnotator
 from robokudo.descriptors.camera_configs.config_kinect_robot_wo_transform import (
     KinectWoTfCameraConfig,
 )
@@ -26,7 +31,7 @@ if TYPE_CHECKING:
 @dataclass(kw_only=True)
 class AnalysisEngine(StatechartAnalysisEngine):
     """
-    Build the RGB-D preview that accepts live or replayed Kinect messages.
+    Segment objects on a tabletop and update the world when the camera pose is known.
     """
 
     def build(self, *, world: World) -> StatechartEngine:
@@ -39,6 +44,9 @@ class AnalysisEngine(StatechartAnalysisEngine):
                     CameraReaderNode(),
                     ImagePreprocessorAnnotator(),
                     PointcloudCropAnnotator(),
+                    PlaneAnnotator(),
+                    PointCloudClusterExtractor(),
+                    WorldUpdatingAnnotator(),
                 ],
             ),
             cameras={
