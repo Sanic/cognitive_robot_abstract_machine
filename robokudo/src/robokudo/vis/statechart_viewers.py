@@ -1,0 +1,497 @@
+"""
+Render native RoboKudo snapshots and forward input to the annotators that produced them.
+"""
+
+from __future__ import annotations
+
+# %% Imports
+
+import os
+import re
+import shutil
+import subprocess
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from functools import partial
+
+import cv2
+import numpy as np
+from krrood.patterns.called_positionally import called_positionally
+from open3d.visualization.gui import Application
+from sensor_msgs.msg import Image
+from typing_extensions import TYPE_CHECKING, Any, Callable
+
+from robokudo.statechart.visualization import (
+    KeyInput,
+    MouseInput,
+    PerceptionVisualizationContext,
+    PipelineSnapshot,
+    AnnotatorVisualizationSnapshot,
+)
+from robokudo.utils.cv_bridge_workaround import CVBridgeWorkaround
+from robokudo.vis.o3d_visualizer import Viewer3D
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+    from rclpy.node import Node
+    from rclpy.publisher import Publisher
+
+# %% Selection and focus
+
+
+@dataclass(kw_only=True)
+class PipelineView:
+    """
+    Keeps the current publication and annotator selection for one desktop view.
+
+    The view exists while its pipeline is waiting for its first publication.
+    """
+
+    snapshot: PipelineSnapshot | None
+    """
+    The most recently displayed publication, if the pipeline has published.
+    """
+
+    pipeline_view_name: str = ""
+    """
+    The pipeline's unique name within this viewer session.
+    """
+
+    selected_annotator_view_name: str | None = None
+    """
+    View name of the selected annotator.
+    """
+
+    def __post_init__(self) -> None:
+        """
+        Select the first available annotator when a view opens.
+        """
+        if self.snapshot is not None:
+            self.pipeline_view_name = self.snapshot.pipeline_view_name
+            self.update_snapshot(snapshot=self.snapshot)
+
+    @property
+    def selected_visualization(self) -> AnnotatorVisualizationSnapshot | None:
+        """
+        The published visualization of the selected annotator.
+        """
+        if self.snapshot is None:
+            return None
+        return next(
+            (
+                annotator_visualization
+                for annotator_visualization in self.snapshot.visualizations
+                if annotator_visualization.annotator_view_name
+                == self.selected_annotator_view_name
+            ),
+            None,
+        )
+
+    def update_snapshot(self, *, snapshot: PipelineSnapshot) -> None:
+        """
+        Keep the selected annotator if the new snapshot contains its visualization.
+        """
+        self.snapshot = snapshot
+        if self.selected_visualization is None:
+            self.selected_annotator_view_name = (
+                snapshot.visualizations[0].annotator_view_name
+                if snapshot.visualizations
+                else None
+            )
+
+    def select_relative_annotator(self, *, offset: int) -> None:
+        """
+        Move the selection relative to the current annotator with wraparound.
+        """
+        selected = self.selected_visualization
+        if selected is None or self.snapshot is None:
+            return
+        visualizations = self.snapshot.visualizations
+        self.selected_annotator_view_name = visualizations[
+            (visualizations.index(selected) + offset) % len(visualizations)
+        ].annotator_view_name
+
+    @property
+    def window_title(self) -> str:
+        """
+        Window title used for display and routing focused keyboard input.
+        """
+        return f"RoboKudo/{self.pipeline_view_name}"
+
+
+def focused_window_title() -> str | None:
+    """
+    Read the X11 window title when the desktop exposes that information.
+    """
+    executable = shutil.which("xprop")
+    if executable is None or not os.environ.get("DISPLAY"):
+        return None
+    active_window = subprocess.run(
+        [executable, "-root", "_NET_ACTIVE_WINDOW"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    identifier = re.search(r"0x[0-9a-fA-F]+$", active_window.stdout.strip())
+    if active_window.returncode or identifier is None or int(identifier[0], 16) == 0:
+        return None
+    properties = subprocess.run(
+        [executable, "-id", identifier[0], "_NET_WM_NAME", "WM_NAME"],
+        capture_output=True,
+        text=True,
+        errors="replace",
+        check=False,
+    )
+    title = re.search(r'= "(.*)"', properties.stdout)
+    return title[1] if title is not None else None
+
+
+# %% ROS image topics
+
+
+@dataclass(kw_only=True)
+class RosImageOutputs:
+    """
+    Publish the selected image and each annotator's original image.
+    """
+
+    node: Node
+    """
+    ROS node that owns all created publishers.
+    """
+
+    _publishers: dict[str, Publisher] = field(default_factory=dict, init=False)
+    """
+    Active publishers by relative ROS topic.
+    """
+
+    _bridge: CVBridgeWorkaround = field(default_factory=CVBridgeWorkaround, init=False)
+    """
+    Converts original annotator pixel formats to ROS images.
+    """
+
+    @staticmethod
+    def resolve_image_topic(
+        *, pipeline_view_name: str, annotator_view_name: str | None = None
+    ) -> str:
+        """
+        Resolve the ROS path for the selected image or a specific annotator.
+        """
+        if annotator_view_name is None:
+            return f"{pipeline_view_name}/output_image"
+        return f"{pipeline_view_name}/{annotator_view_name}/output_image"
+
+    def publish(self, *, topic: str, pixels: NDArray[np.generic]) -> None:
+        """
+        Publish pixels, creating the topic when an annotator first provides an image.
+        """
+        if topic not in self._publishers:
+            self._publishers[topic] = self.node.create_publisher(Image, topic, 10)
+        self._publishers[topic].publish(self._bridge.cv2_to_imgmsg(cv_image=pixels))
+
+    def retain_topics(self, *, topics: set[str]) -> None:
+        """
+        Release publishers whose topics are absent from the current view.
+        """
+        for topic in self._publishers.keys() - topics:
+            self.node.destroy_publisher(self._publishers.pop(topic))
+
+
+# %% Viewer service
+
+
+@dataclass(kw_only=True)
+class StatechartViewers:
+    """
+    Show committed output and pump desktop events on the process main thread.
+    """
+
+    visualization: PerceptionVisualizationContext
+    """
+    Source of committed snapshots and destination for queued input.
+    """
+
+    ros_images: RosImageOutputs
+    """
+    Publisher of the selected image and each annotator's original image.
+    """
+
+    enable_open3d: bool = True
+    """
+    Whether to create Open3D windows alongside OpenCV windows.
+    """
+
+    window_focus: Callable[[], str | None] = focused_window_title
+    """
+    Looks up the focused window for keyboard navigation.
+    """
+
+    stop_requested: bool = field(default=False, init=False)
+    """
+    Whether a desktop viewer requested process termination.
+    """
+
+    _views: dict[str, PipelineView] = field(default_factory=dict, init=False)
+    """
+    Displayed pipelines, indexed by their stable topic component.
+    """
+
+    _windows: set[str] = field(default_factory=set, init=False)
+    """
+    OpenCV window titles currently owned by this service.
+    """
+
+    _geometry_viewers: dict[str, Viewer3D] = field(default_factory=dict, init=False)
+    """
+    Open3D windows indexed by pipeline topic component.
+    """
+
+    _mouse_pipeline: str | None = field(default=None, init=False)
+    """
+    Most recently interacted-with OpenCV pipeline when focus is unavailable.
+    """
+
+    _selection_drawn: dict[str, AnnotatorVisualizationSnapshot | None] = field(
+        default_factory=dict, init=False
+    )
+    """
+    Last visualization drawn for each pipeline.
+
+    A waiting view stores None.
+    """
+
+    def pump(self) -> None:
+        """
+        Update changed outputs and process GUI input even without a new frame.
+        """
+        snapshots = self.visualization.viewer_outputs
+        for name in self._views.keys() - snapshots.keys():
+            self._close_pipeline_view(name=name)
+        active_topics: set[str] = set()
+        for name, snapshot in snapshots.items():
+            if name not in self._views:
+                self._views[name] = PipelineView(snapshot=None, pipeline_view_name=name)
+            view = self._views[name]
+            if snapshot is not None:
+                if view.snapshot is not snapshot:
+                    view.update_snapshot(snapshot=snapshot)
+                    self._publish_annotator_images(snapshot=snapshot)
+                active_topics.update(
+                    self.ros_images.resolve_image_topic(
+                        pipeline_view_name=name,
+                        annotator_view_name=annotator_visualization.annotator_view_name,
+                    )
+                    for annotator_visualization in snapshot.visualizations
+                )
+            annotator_visualization = view.selected_visualization
+            if annotator_visualization is not None:
+                active_topics.add(
+                    self.ros_images.resolve_image_topic(pipeline_view_name=name)
+                )
+            if (
+                name not in self._selection_drawn
+                or self._selection_drawn[name] is not annotator_visualization
+            ):
+                self._draw_selection(
+                    view=view, annotator_visualization=annotator_visualization
+                )
+        self.ros_images.retain_topics(topics=active_topics)
+        if self._geometry_viewers and not Application.instance.run_one_tick():
+            self.stop_requested = True
+        if self._windows:
+            self._poll_keyboard()
+
+    def _publish_annotator_images(self, *, snapshot: PipelineSnapshot) -> None:
+        """
+        Publish each annotator's original image once per pipeline snapshot.
+        """
+        for annotator_visualization in snapshot.visualizations:
+            self.ros_images.publish(
+                topic=self.ros_images.resolve_image_topic(
+                    pipeline_view_name=snapshot.pipeline_view_name,
+                    annotator_view_name=annotator_visualization.annotator_view_name,
+                ),
+                pixels=annotator_visualization.image,
+            )
+
+    def _draw_selection(
+        self,
+        *,
+        view: PipelineView,
+        annotator_visualization: AnnotatorVisualizationSnapshot | None,
+    ) -> None:
+        """
+        Show the selected annotator's image or the waiting screen.
+        """
+        if annotator_visualization is None:
+            image = np.zeros((96, 360, 3), dtype=np.uint8)
+            cv2.putText(
+                image,
+                "Waiting for perception output",
+                (18, 54),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.65,
+                (235, 235, 235),
+                1,
+                cv2.LINE_AA,
+            )
+        else:
+            image = annotator_visualization.image.copy()
+            color = (0, 255, 0) if image.ndim == 3 and image.shape[2] >= 3 else 255
+            cv2.putText(
+                image,
+                annotator_visualization.name,
+                (15, 15),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.5,
+                color,
+                2,
+            )
+        title = view.window_title
+        name = view.pipeline_view_name
+        if title not in self._windows:
+            cv2.namedWindow(title)
+            self._windows.add(title)
+            cv2.setMouseCallback(title, partial(self._mouse_callback, name))
+        cv2.imshow(title, image)
+        if annotator_visualization is not None:
+            self.ros_images.publish(
+                topic=self.ros_images.resolve_image_topic(pipeline_view_name=name),
+                pixels=image,
+            )
+        if self.enable_open3d:
+            self._show_geometries(
+                view=view, annotator_visualization=annotator_visualization
+            )
+        self._selection_drawn[name] = annotator_visualization
+
+    def _show_geometries(
+        self,
+        *,
+        view: PipelineView,
+        annotator_visualization: AnnotatorVisualizationSnapshot | None,
+    ) -> None:
+        """
+        Update the Open3D window using the selected annotator's geometry.
+        """
+        name = view.pipeline_view_name
+        if name not in self._geometry_viewers:
+            viewer = Viewer3D(f"{view.window_title}_3D")
+            self._geometry_viewers[name] = viewer
+        viewer = self._geometry_viewers[name]
+        if (
+            annotator_visualization is not None
+            or self._selection_drawn.get(name) is not None
+        ):
+            geometries = (
+                annotator_visualization.geometries
+                if annotator_visualization is not None
+                else ()
+            )
+            viewer.update_cloud(
+                geometries=[
+                    dict(geometry) if isinstance(geometry, Mapping) else geometry
+                    for geometry in geometries
+                ]
+            )
+        viewer.main_vis.post_redraw()
+
+    def _poll_keyboard(self) -> None:
+        """
+        Route OpenCV's global key event to the pipeline window with focus.
+        """
+        key = cv2.waitKeyEx(1)
+        if key < 0:
+            return
+        focused = self.window_focus()
+        if focused is not None:
+            candidates = [
+                view for view in self._views.values() if view.window_title == focused
+            ]
+        elif len(self._windows) == 1:
+            candidates = [
+                view
+                for view in self._views.values()
+                if view.window_title in self._windows
+            ]
+        else:
+            candidates = [
+                view
+                for name, view in self._views.items()
+                if name == self._mouse_pipeline
+            ]
+        if candidates:
+            self.handle_key(view=candidates[0], key=key)
+
+    def handle_key(self, *, view: PipelineView, key: int) -> None:
+        """
+        Apply viewer controls or queue the remaining key for the annotator.
+        """
+        if key == 27:
+            self.stop_requested = True
+            return
+        if key in (81, 65361, 2424832, ord("p"), ord("j")):
+            view.select_relative_annotator(offset=-1)
+            return
+        if key in (83, 65363, 2555904, ord("n"), ord("k")):
+            view.select_relative_annotator(offset=1)
+            return
+        if key == ord(" "):
+            self.visualization.request_trigger(
+                pipeline_view_name=view.pipeline_view_name
+            )
+        self._queue_input(view=view, event=KeyInput(key=key))
+
+    @called_positionally
+    def _mouse_callback(
+        self, name: str, event: int, x: int, y: int, flags: int, param: Any
+    ) -> None:
+        """
+        Forward a mouse event using the selection at the time of the event.
+        """
+        self._mouse_pipeline = name
+        self._queue_input(
+            view=self._views[name],
+            event=MouseInput(event=event, x=x, y=y, flags=flags, param=param),
+        )
+
+    def _queue_input(self, *, view: PipelineView, event: KeyInput | MouseInput) -> None:
+        """
+        Address input to the annotator whose visualization was visible at the time.
+        """
+        annotator_visualization = view.selected_visualization
+        if annotator_visualization is not None and view.snapshot is not None:
+            self.visualization.queue_input(
+                snapshot=view.snapshot,
+                annotator_view_name=annotator_visualization.annotator_view_name,
+                event=event,
+            )
+
+    def _close_windows(self, *, name: str, view: PipelineView) -> None:
+        """
+        Release the desktop windows for a pipeline whose view has closed.
+        """
+        self._selection_drawn.pop(name, None)
+        if view.window_title in self._windows:
+            self._windows.remove(view.window_title)
+            cv2.destroyWindow(view.window_title)
+        viewer = self._geometry_viewers.pop(name, None)
+        if viewer is not None:
+            viewer.main_vis.close()
+
+    def _close_pipeline_view(self, *, name: str) -> None:
+        """
+        Release a removed pipeline's view.
+        """
+        self._close_windows(name=name, view=self._views.pop(name))
+
+    def close(self) -> None:
+        """
+        Release all owned windows and ROS publishers.
+        """
+        had_open3d_windows = bool(self._geometry_viewers)
+        for name in list(self._views):
+            self._close_pipeline_view(name=name)
+        if had_open3d_windows:
+            Application.instance.run_one_tick()
+        self.ros_images.retain_topics(topics=set())

@@ -9,16 +9,20 @@ from __future__ import annotations
 
 # %% Imports
 from abc import ABC, abstractmethod
+from contextlib import ExitStack
+from contextvars import Context, ContextVar
 from dataclasses import dataclass, field
+from threading import Thread
 
 from cramph.composites import ControlStructureNodeRunningItsChildrenInTurn, Sequence
 from cramph.context import ContextExtension
-from cramph.data_types import ObservationStateValue
+from cramph.data_types import LifeCycleValue, ObservationStateValue
 from cramph.node import FailsOnObservingFalse, StatechartNode, SucceedsOnObservingTrue
-from cramph.threaded_nodes import ThreadedNode
+from krrood.patterns.called_positionally import called_positionally
 from krrood.patterns.classproperty import classproperty
 from typing_extensions import TYPE_CHECKING
 
+from robokudo.annotators.outputs import AnnotatorOutputStruct
 from robokudo.cas import CAS
 from robokudo.io.frame_not_read import FrameNotRead
 from robokudo.statechart.exceptions import (
@@ -26,8 +30,12 @@ from robokudo.statechart.exceptions import (
     NotInPerceptionPipeline,
 )
 from robokudo.statechart.perception_context import PerceptionContext
+from robokudo.statechart.visualization import PerceptionVisualizationContext
 
 if TYPE_CHECKING:
+    from types import TracebackType
+
+    from robokudo.statechart.visualization import MouseInput
     from robokudo.io.camera_interface import CameraInterface
 
 # %% perception pipelines
@@ -104,11 +112,45 @@ class PerceptionPipeline(Sequence):
 
     def on_start(self) -> None:
         """
-        Drop the CAS of the previous run, see
+        Start with fresh CAS and visualization buffers, see
         :meth:`~cramph.node.StatechartNode.on_start`.
         """
         super().on_start()
         self.perception_context.drop_cas(pipeline=self)
+        visualization = self.context.get_extension(
+            extension_type=PerceptionVisualizationContext
+        )
+        if visualization is not None:
+            visualization.pipelines[self].start_run()
+
+    def on_end(self) -> None:
+        """
+        Request a final redraw on success, see
+        :meth:`~cramph.node.StatechartNode.on_end`.
+        """
+        super().on_end()
+        visualization = self.context.get_extension(
+            extension_type=PerceptionVisualizationContext
+        )
+        if visualization is None:
+            return
+        output = visualization.pipelines[self]
+        if self.life_cycle_state == LifeCycleValue.SUCCEEDED:
+            output.redraw_requested = True
+            return
+        output.accepts_input = False
+
+    def on_reset(self) -> None:
+        """
+        Invalidate displayed input for the prior run, see
+        :meth:`~cramph.node.StatechartNode.on_reset`.
+        """
+        super().on_reset()
+        visualization = self.context.get_extension(
+            extension_type=PerceptionVisualizationContext
+        )
+        if visualization is not None:
+            visualization.pipelines[self].accepts_input = False
 
 
 # %% perception nodes
@@ -217,17 +259,76 @@ class CameraReaderNode(SucceedsOnObservingTrue, PerceptionStatechartNode):
 # %% annotators
 
 
+@dataclass(kw_only=True)
+class AnnotatorVisualizationBuffer:
+    """
+    Holds the viewer data for a single annotator invocation, if requested.
+    """
+
+    output: AnnotatorOutputStruct | None = None
+    """
+    Image and geometry allocated the first time the invocation needs them.
+    """
+
+    def get_or_create_output(self) -> AnnotatorOutputStruct:
+        """
+        Allocate viewer data only when the annotator asks for it.
+        """
+        if self.output is None:
+            self.output = AnnotatorOutputStruct()
+        return self.output
+
+
 @dataclass(eq=False, repr=False, kw_only=True)
 class AnnotatorNode(
     SucceedsOnObservingTrue, FailsOnObservingFalse, PerceptionStatechartNode, ABC
 ):
     """
-    Annotates the CAS of its pipeline once when it is ticked, on the tick thread,
-    reading and writing nothing but that CAS.
+    Annotates one CAS on the tick thread and reports success or failure.
 
-    It succeeds or fails as :meth:`annotate` says; an error it raises is raised out of
-    the tick.
+    An annotator can also prepare an image or geometry for viewers without changing what
+    it records in the CAS.
     """
+
+    _visualization_buffer: AnnotatorVisualizationBuffer = field(
+        default_factory=AnnotatorVisualizationBuffer, init=False, repr=False
+    )
+    """
+    Writable viewer data owned by the tick thread.
+    """
+
+    def get_annotator_output_struct(self) -> AnnotatorOutputStruct:
+        """
+        Get the writable image and geometry for the current annotation.
+        """
+        return self._visualization_buffer.get_or_create_output()
+
+    def key_callback(self, *, key: int) -> None:
+        """
+        Handle a key addressed to this annotator before the next tick.
+        """
+
+    def mouse_callback(self, *, event: MouseInput) -> None:
+        """
+        Handle a mouse event addressed to this annotator before the next tick.
+        """
+
+    def _store_visualization(self) -> None:
+        """
+        Give the current pipeline run its finished viewer output.
+
+        Its viewers receive a snapshot at the next redraw boundary.
+        """
+        output = self._visualization_buffer.output
+        if output is None:
+            return
+        visualization = self.context.get_extension(
+            extension_type=PerceptionVisualizationContext
+        )
+        if visualization is not None:
+            visualization.store_annotator_visualization(
+                pipeline=self.find_perception_pipeline(), annotator=self, buffer=output
+            )
 
     @abstractmethod
     def annotate(self, *, cas: CAS) -> bool:
@@ -252,45 +353,165 @@ class AnnotatorNode(
 
     def on_tick(self) -> ObservationStateValue:
         """
-        Annotate the CAS of this node's pipeline and observe whether that succeeded.
+        Annotate the CAS and make successful viewer output available for redraw.
         """
-        return self.outcome_observation(succeeded=self.annotate(cas=self.cas))
+        self._visualization_buffer = AnnotatorVisualizationBuffer()
+        succeeded = self.annotate(cas=self.cas)
+        if succeeded:
+            self._store_visualization()
+        return self.outcome_observation(succeeded=succeeded)
+
+
+# %% Worker invocations
+
+
+@dataclass(kw_only=True)
+class ThreadedAnnotatorInvocation:
+    """
+    Holds the CAS, viewer buffer, and outcome of one threaded annotation.
+
+    The worker keeps this record if the pipeline starts another run before it finishes.
+    """
+
+    cas: CAS
+    """
+    The pipeline's CAS at the moment the annotator started.
+    """
+
+    visualization_buffer: AnnotatorVisualizationBuffer = field(
+        default_factory=AnnotatorVisualizationBuffer
+    )
+    """
+    Writable viewer data owned by this invocation.
+    """
+
+    thread: Thread | None = field(default=None, init=False, repr=False)
+    """
+    Daemon thread launched for these captured inputs.
+    """
+
+    succeeded: bool = field(default=False, init=False)
+    """
+    Whether the worker succeeded, once its thread has finished.
+    """
+
+    error: BaseException | None = field(default=None, init=False)
+    """
+    The worker's exception, if it raised before returning.
+    """
+
+    @called_positionally
+    def record_error(
+        self,
+        exception_type: type[BaseException] | None,
+        error: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> bool:
+        """
+        Retain a worker exception for the tick thread that observes this invocation.
+        """
+        self.error = error
+        return error is not None
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
-class ThreadedAnnotatorNode(AnnotatorNode, ThreadedNode, ABC):
+class ThreadedAnnotatorNode(AnnotatorNode, ABC):
     """
-    Annotates the CAS of its start in a thread of its own, observing unknown until that
-    returned, so a slow annotator does not hold up the ticks.
+    Annotates the CAS captured at start in a daemon thread.
 
-    A restart supersedes a running annotation: it finishes on the CAS of its own start,
-    which a later CAS of its pipeline replaced, and its outcome is discarded.
+    The tick thread adopts viewer output only from the current invocation. A superseded
+    worker can finish on its original CAS and private buffer.
     """
 
-    _started_cas: CAS | None = field(default=None, init=False, repr=False)
+    _annotator_invocation: ThreadedAnnotatorInvocation | None = field(
+        default=None, init=False, repr=False
+    )
     """
-    The CAS of this node's pipeline when this node last started.
+    The captured inputs and viewer buffer of the current start.
     """
+
+    _worker_invocation: ContextVar[ThreadedAnnotatorInvocation | None] = field(
+        default_factory=lambda: ContextVar("worker_invocation", default=None),
+        init=False,
+        repr=False,
+    )
+    """
+    The invocation bound to the calling worker, even after a restart.
+    """
+
+    @property
+    def has_finished(self) -> bool:
+        """
+        Whether the current worker has returned or raised.
+        """
+        invocation = self._annotator_invocation
+        if invocation is None or invocation.thread is None:
+            return False
+        return not invocation.thread.is_alive()
+
+    def get_annotator_output_struct(self) -> AnnotatorOutputStruct:
+        """
+        Extend :meth:`AnnotatorNode.get_annotator_output_struct` so calls within the
+        daemon thread use that worker's private buffer.
+        """
+        invocation = self._worker_invocation.get()
+        if invocation is None:
+            return super().get_annotator_output_struct()
+        return invocation.visualization_buffer.get_or_create_output()
 
     def on_start(self) -> None:
         """
-        Take the CAS of this node's pipeline, then start :meth:`run`, see
-        :meth:`~cramph.threaded_nodes.ThreadedNode.on_start`.
+        Capture the CAS and private viewer buffer before launching the work for
+        :meth:`~cramph.node.StatechartNode.on_start`.
         """
-        self._started_cas = self.cas
         super().on_start()
+        self._visualization_buffer = AnnotatorVisualizationBuffer()
+        invocation = ThreadedAnnotatorInvocation(cas=self.cas)
+        self._annotator_invocation = invocation
+        invocation.thread = Thread(
+            target=self._execute_invocation,
+            kwargs={"invocation": invocation},
+            name=self.unique_name,
+            daemon=True,
+        )
+        invocation.thread.start()
+
+    def _execute_invocation(self, *, invocation: ThreadedAnnotatorInvocation) -> None:
+        """
+        Bind the captured CAS and buffer on the worker and record its outcome.
+        """
+        worker_context = Context()
+        worker_context.run(self._worker_invocation.set, invocation)
+        with ExitStack() as completion:
+            completion.push(invocation.record_error)
+            invocation.succeeded = worker_context.run(self.run)
 
     def run(self) -> bool:
-        return self.annotate(cas=self._started_cas)
+        """
+        Annotate the CAS bound to the invoking worker.
+        """
+        invocation = self._worker_invocation.get()
+        return self.annotate(cas=self.cas if invocation is None else invocation.cas)
 
     def on_tick(self) -> ObservationStateValue:
         """
-        Observe whether the annotation succeeded, once it returned or raised.
-
-        :raises BaseException: What :meth:`annotate` raised.
+        At :meth:`AnnotatorNode.on_tick`, poll the current invocation and adopt its
+        visualization when it succeeds.
         """
-        if not self.has_finished:
+        invocation = self._annotator_invocation
+        if invocation is None or not self.has_finished:
             return ObservationStateValue.UNKNOWN
-        if self._error is not None:
-            raise self._error
-        return self.outcome_observation(succeeded=self._result)
+        if invocation.error is not None:
+            raise invocation.error
+        if invocation.succeeded:
+            self._visualization_buffer = invocation.visualization_buffer
+            self._store_visualization()
+        return self.outcome_observation(succeeded=invocation.succeeded)
+
+    def on_reset(self) -> None:
+        """
+        Stop tracking the superseded worker at
+        :meth:`~cramph.node.StatechartNode.on_reset`.
+        """
+        super().on_reset()
+        self._annotator_invocation = None

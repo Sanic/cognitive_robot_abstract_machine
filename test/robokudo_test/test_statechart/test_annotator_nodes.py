@@ -15,6 +15,7 @@ from cramph.data_types import LifeCycleValue, ObservationStateValue
 from cramph.executor import StatechartExecutor
 from cramph.node import StatechartNode
 from robokudo.statechart.nodes import PerceptionPipeline
+from robokudo.statechart.visualization import PerceptionVisualizationContext
 
 from ._annotator_mimics import (
     AnnotationError,
@@ -157,6 +158,28 @@ def test_a_threaded_annotator_annotates_in_a_thread_of_its_own(
     )
 
     assert annotation.thread is not threading.current_thread()
+
+
+def test_a_threaded_annotator_uses_a_daemon_thread_without_visualization(
+    statechart_executor: StatechartExecutor,
+) -> None:
+    """
+    Running an annotator requires only the camera and CAS context.
+    """
+    assert (
+        statechart_executor.context.get_extension(
+            extension_type=PerceptionVisualizationContext
+        )
+        is None
+    )
+    annotation = released_annotation()
+    annotator = ThreadedAnnotatorReleasedByTheTest(annotations=[annotation])
+
+    run_annotator_until_ended(
+        statechart_executor=statechart_executor, annotator=annotator
+    )
+
+    assert annotation.thread.daemon is True
 
 
 def test_an_error_of_a_threaded_annotator_is_raised_out_of_the_tick(
