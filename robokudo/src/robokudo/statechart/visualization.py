@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 
 from cramph.context import ContextExtension
+from open3d.visualization.rendering import MaterialRecord
 from typing_extensions import TYPE_CHECKING, Any
 
 from robokudo.annotators.outputs import AnnotatorOutputStruct
@@ -42,7 +43,11 @@ class AnnotatorVisualizationSnapshot:
     """Read-only pixels in the original color order and depth."""
 
     geometries: tuple[Geometry | Mapping[str, Any], ...]
-    """Borrowed, detached geometries. Consumers treat them as read-only."""
+    """Detached geometries with read-only drawable mappings.
+
+    Open3D material records are shared as read-only handles. Publish a new
+    material record to change the rendering settings.
+    """
 
     @classmethod
     def capture(
@@ -59,13 +64,21 @@ class AnnotatorVisualizationSnapshot:
             name=name,
             image=pixels,
             geometries=tuple(
-                MappingProxyType(deepcopy(geometry))
+                cls._capture_drawable(drawable=geometry)
                 if isinstance(geometry, dict)
                 else deepcopy(geometry)
                 for geometry in geometries
                 if geometry is not None
             ),
         )
+
+    @staticmethod
+    def _capture_drawable(*, drawable: dict[str, Any]) -> Mapping[str, Any]:
+        """Detach a drawable while retaining its Open3D rendering material."""
+        material = drawable.get("material")
+        # Open3D material records do not support Python's copy protocol.
+        memo = {id(material): material} if isinstance(material, MaterialRecord) else {}
+        return MappingProxyType(deepcopy(drawable, memo=memo))
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -14,8 +14,10 @@ import pytest
 from cramph.data_types import LifeCycleValue
 from typing_extensions import TYPE_CHECKING, Callable
 
-from open3d.geometry import PointCloud
+from open3d.geometry import PointCloud, TriangleMesh
 from open3d.utility import Vector3dVector
+from open3d.visualization.rendering import MaterialRecord
+from robokudo.annotators.outputs import AnnotatorOutputStruct
 from robokudo.cas import CAS, CASViews
 from robokudo.io.camera_interface import CameraInterface
 from robokudo.scripts.statechart_main import MainOption, parse_options
@@ -29,7 +31,10 @@ from robokudo.statechart.nodes import (
 )
 from robokudo.statechart.runner import StatechartEngine, StatechartRunner
 from robokudo.statechart.visual_nodes import RequestRedraw
-from robokudo.statechart.visualization import KeyInput
+from robokudo.statechart.visualization import (
+    AnnotatorVisualizationSnapshot,
+    KeyInput,
+)
 from robokudo.vis import statechart_viewers
 from robokudo.vis.statechart_viewers import (
     PipelineView,
@@ -233,6 +238,32 @@ def test_a_successful_pipeline_publishes_detached_outputs(
         np.asarray(visualization.geometries[0].points), expected_points
     )
     assert not visualization.image.flags.writeable
+
+
+def test_snapshot_preserves_material_and_detaches_mesh() -> None:
+    """
+    A drawable keeps its Open3D material while its mesh is captured independently.
+    """
+    mesh = TriangleMesh.create_box()
+    expected_vertices = np.asarray(mesh.vertices).copy()
+    material = MaterialRecord()
+    material.shader = "defaultLit"
+    drawable = {"name": "box", "geometry": mesh, "material": material}
+    output = AnnotatorOutputStruct()
+    output.set_geometries(geometries=[drawable])
+
+    snapshot = AnnotatorVisualizationSnapshot.capture(
+        annotator_view_name="mesh", name="Mesh annotator", output=output
+    )
+    (published_drawable,) = snapshot.geometries
+    drawable["name"] = "changed"
+    np.asarray(mesh.vertices).fill(0)
+
+    assert published_drawable["name"] == "box"
+    assert published_drawable["material"] is material
+    np.testing.assert_array_equal(
+        np.asarray(published_drawable["geometry"].vertices), expected_vertices
+    )
 
 
 def test_explicit_redraw_publishes_a_nested_pipeline_before_the_entry_finishes(
