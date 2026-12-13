@@ -17,12 +17,18 @@ import numpy as np
 import open3d as o3d
 from py_trees.common import Status
 
+from typing_extensions import TYPE_CHECKING
+
 from robokudo.annotators.core import BaseAnnotator
 from robokudo.cas import CASViews
 from robokudo.types.annotation import PoseAnnotation
 from robokudo.types.scene import ObjectHypothesis
 from robokudo.utils.error_handling import catch_and_raise_to_blackboard
 from robokudo.utils.transform import get_transform_matrix_from_q
+
+if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
 
 logger = logging.getLogger(__name__)
 
@@ -42,56 +48,60 @@ class ObjectPoseVisualizer(BaseAnnotator):
     @catch_and_raise_to_blackboard
     def update(self) -> Status:
         """
-        Update the visualization with current object poses.
-
-        Creates visualizations containing:
-
-        * Color image with pose information
-        * 3D coordinate frames for each object's pose
-        * Point cloud data
-
-        :return: SUCCESS after creating visualizations
+        Draw poses already annotated on the frame's hypotheses.
         """
         start_timer = default_timer()
-
-        visualization_img = self.get_cas().get_copy(view_name=CASViews.COLOR_IMAGE)
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
-
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
-            type_to_include=ObjectHypothesis
+        succeeded = visualize_object_poses(
+            cas=self.get_cas(),
+            output=self.get_annotator_output_struct(),
         )
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE
 
-        geometries_to_visualize = []
-        object_id = 0
-        for oh in object_hypotheses:
-            for oh_anno in oh.annotations:
-                if isinstance(oh_anno, PoseAnnotation):
-                    cluster_frame = o3d.geometry.TriangleMesh.create_coordinate_frame(
-                        size=0.2
-                    )
-                    pose_transform = get_transform_matrix_from_q(
-                        np.asarray(oh_anno.rotation),
-                        np.asarray(oh_anno.translation),
-                    )
-                    cluster_frame.transform(pose_transform)
 
-                    geometries_to_visualize.append(
-                        {
-                            "name": f"Pose3Dimensional-Obj-{object_id}",
-                            "geometry": cluster_frame,
-                        }
-                    )
+# %% Frame processing
 
-            object_id += 1
 
-        self.get_annotator_output_struct().set_image(img=visualization_img)
+def visualize_object_poses(*, cas: CAS, output: AnnotatorOutputStruct) -> bool:
+    """
+    Draw poses already annotated on the frame's hypotheses.
+    """
+    visualization_img = cas.get_copy(view_name=CASViews.COLOR_IMAGE)
+    cloud = cas.get(view_name=CASViews.CLOUD)
 
-        vis_geometries = [
-            {"name": "Cloud", "geometry": cloud},
-        ]
-        vis_geometries.extend(geometries_to_visualize)
-        self.get_annotator_output_struct().set_geometries(geometries=vis_geometries)
+    object_hypotheses = cas.filter_annotations_by_type(type_to_include=ObjectHypothesis)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+    geometries_to_visualize = []
+    object_id = 0
+    for oh in object_hypotheses:
+        for oh_anno in oh.annotations:
+            if isinstance(oh_anno, PoseAnnotation):
+                cluster_frame = o3d.geometry.TriangleMesh.create_coordinate_frame(
+                    size=0.2
+                )
+                pose_transform = get_transform_matrix_from_q(
+                    np.asarray(oh_anno.rotation),
+                    np.asarray(oh_anno.translation),
+                )
+                cluster_frame.transform(pose_transform)
+
+                geometries_to_visualize.append(
+                    {
+                        "name": f"Pose3Dimensional-Obj-{object_id}",
+                        "geometry": cluster_frame,
+                    }
+                )
+
+        object_id += 1
+
+    output.set_image(img=visualization_img)
+
+    vis_geometries = [
+        {"name": "Cloud", "geometry": cloud},
+    ]
+    vis_geometries.extend(geometries_to_visualize)
+    output.set_geometries(geometries=vis_geometries)
+
+    return True

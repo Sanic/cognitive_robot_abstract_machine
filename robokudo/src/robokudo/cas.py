@@ -18,6 +18,7 @@ The module provides:
 from __future__ import annotations
 
 import copy
+import logging
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -26,6 +27,9 @@ from enum import StrEnum
 import numpy as np
 import open3d
 from typing_extensions import TYPE_CHECKING, Any, TypeVar
+
+from robokudo.annotators.exceptions import EmptyAnalysisScope
+from robokudo.types.core import Annotation
 
 from robokudo.exceptions import (
     CameraObservationMissing,
@@ -38,7 +42,6 @@ if TYPE_CHECKING:
     from semantic_digital_twin.world import World
 
     from robokudo.types.camera import CameraObservation
-    from robokudo.types.core import Annotation
     from robokudo.types.cv import ColorToDepthRatio
 
 
@@ -330,6 +333,35 @@ class CAS:
         return [
             element for element in input_list if isinstance(element, type_to_include)
         ]
+
+    def select_analysis_data(
+        self, *, analysis_scope: list[str | type]
+    ) -> dict[str | type, Any]:
+        """Resolve the requested named views and annotation types for this frame."""
+        logger = logging.getLogger(__name__)
+        result: dict[str | type, Any] = {}
+
+        for content in analysis_scope:
+            # CASViews are string values
+            if isinstance(content, str):
+                if content not in CASViews:
+                    logger.warning(
+                        "You have passed a string that is not defining a valid CASView from robokudo.cas.CASViews"
+                    )
+                result[content] = self.get(view_name=content)
+            elif issubclass(content, Annotation):
+                # We assume that typically only few annotations are requested here
+                # Otherwise we should iterate over all annotations and filter once to save resources
+                result[content] = self.filter_annotations_by_type(
+                    type_to_include=content
+                )
+            else:
+                logger.error(f"Couldn't lookup data {content} - Unsupported type")
+
+        if len(result) == 0:
+            raise EmptyAnalysisScope(analysis_scope=analysis_scope)
+
+        return result
 
     def filter_annotations_by_type(self, *, type_to_include: type[T]) -> list[T]:
         """

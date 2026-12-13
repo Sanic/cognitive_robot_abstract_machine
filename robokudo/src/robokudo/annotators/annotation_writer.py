@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from timeit import default_timer
 
 from py_trees.common import Status
+from typing_extensions import TYPE_CHECKING
 from rclpy.publisher import Publisher
 from semantic_digital_twin.adapters.ros.node_registry import ROSNodeRegistry
 from std_msgs.msg import String
@@ -22,6 +23,10 @@ from robokudo.annotators.core import BaseAnnotator
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
 from robokudo.io.cas_annotation_codecs import serialize_annotations
+
+if TYPE_CHECKING:
+    from robokudo.cas import CAS
+
 
 # %% AnnotationStorageWriter parameters
 
@@ -78,24 +83,12 @@ class AnnotationStorageWriter(BaseAnnotator[AnnotationStorageWriterDescriptor]):
         """
         start_timer = default_timer()
 
-        # Encode annotations via KRROOD serializer and dump to JSON.
-        json_data_string = json.dumps(serialize_annotations(self.get_cas().annotations))
-
-        dir_path = os.path.join(self.descriptor.parameters.basic_path, self.name)
-
-        # increase count
-        self.counter += 1
-
-        if self.counter == 0 and os.path.exists(dir_path):
-            shutil.rmtree(dir_path)
-
-        os.makedirs(dir_path, exist_ok=True)
-
-        json_path = os.path.join(
-            dir_path, "{}.{}".format(self.counter, self.descriptor.parameters.suffix)
+        self.counter = write_annotation_file(
+            cas=self.get_cas(),
+            annotator_name=self.name,
+            parameters=self.descriptor.parameters,
+            counter=self.counter,
         )
-        with open(json_path, "w") as f:
-            f.write(json_data_string)
 
         end_timer = default_timer()
         self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
@@ -164,15 +157,38 @@ class AnnotationPublisherWriter(BaseAnnotator[AnnotationPublisherWriterDescripto
         """
         start_timer = default_timer()
 
-        # Encode annotations via KRROOD serializer and dump to JSON.
-        json_data_string = json.dumps(serialize_annotations(self.get_cas().annotations))
-
-        # publish encoded data
         if self.publisher is None:
             raise RuntimeError("Publisher is not initialized. Call setup() first.")
-        msg = String(data=json_data_string)
-        self.publisher.publish(msg)
+        self.publisher.publish(encode_annotation_message(cas=self.get_cas()))
 
         end_timer = default_timer()
         self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
         return Status.SUCCESS
+
+
+# %% Annotation output encoding
+
+
+def encode_annotation_message(*, cas: CAS) -> String:
+    """Encode annotations using the shared RoboKudo serialization format."""
+    return String(data=json.dumps(serialize_annotations(cas.annotations)))
+
+
+def write_annotation_file(
+    *,
+    cas: CAS,
+    annotator_name: str,
+    parameters: AnnotationStorageWriterParameters,
+    counter: int,
+) -> int:
+    """Save the frame's annotations and return its sequential file number."""
+    data = encode_annotation_message(cas=cas).data
+    directory = os.path.join(parameters.basic_path, annotator_name)
+    next_file_number = counter + 1
+    if next_file_number == 0 and os.path.exists(directory):
+        shutil.rmtree(directory)
+    os.makedirs(directory, exist_ok=True)
+    file_path = os.path.join(directory, f"{next_file_number}.{parameters.suffix}")
+    with open(file_path, "w") as stream:
+        stream.write(data)
+    return next_file_number

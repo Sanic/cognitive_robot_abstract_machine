@@ -28,6 +28,8 @@ from robokudo.utils.cv_helper import get_scaled_color_image_for_depth_image
 from robokudo.utils.transform import get_transform_matrix_from_q
 
 if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as npt
 
     from robokudo.types.cv import ColorToDepthRatio
@@ -103,15 +105,43 @@ class TSDFDescriptor(AnnotatorDescriptor[TSDFParameters]):
 # %% TSDF annotator
 
 
-@dataclass(kw_only=True, eq=False)
-class TSDFAnnotator(ThreadedAnnotator[TSDFDescriptor]):
-    """
-    Annotator for per-object TSDF volume integration.
+@dataclass(kw_only=True)
+class MaskedVolumeObservation:
+    """One posed object ready to integrate into its reconstruction."""
 
-    .. note::
-        The annotator requires a camera to world transform and object poses to integrate the TSDF volumes.
-        To segment objects out of the image a mask is required too. Higher quality masks yield better results.
-    """
+    integration_input: VolumeIntegrationInput
+    """Hypothesis, pose, and image bounds for the object."""
+
+    image: open3d.geometry.RGBDImage
+    """Masked color and depth in the camera resolution."""
+
+    mask: npt.NDArray
+    """Mask used to show which pixels entered reconstruction."""
+
+    camera_extrinsic: npt.NDArray
+    """Transform from object coordinates into camera coordinates."""
+
+
+@dataclass(kw_only=True)
+class VolumeIntegrationFrame:
+    """Prepared input to one update of the tracked TSDF volumes."""
+
+    intrinsic: open3d.camera.PinholeCameraIntrinsic
+    """Projection of the depth images."""
+
+    color_image: npt.NDArray
+    """Original color at depth resolution for the overlay."""
+
+    observations: list[MaskedVolumeObservation]
+    """Objects with poses and masks that can be integrated."""
+
+
+@dataclass(kw_only=True, eq=False)
+class TSDFReconstruction:
+    """Prepare camera frames and integrate accepted observations into tracked volumes."""
+
+    descriptor: TSDFDescriptor = field(default_factory=TSDFDescriptor, repr=False)
+    """Volume resolution and display settings."""
 
     translation_comparator: TranslationComparator = field(init=False, repr=False)
     """Translation comparator for comparing world positions between pipeline iterations."""
@@ -151,21 +181,25 @@ class TSDFAnnotator(ThreadedAnnotator[TSDFDescriptor]):
                 best_sim = sim
         return best_object if best_sim > threshold else None
 
-    def compute(self) -> Status:
-        """
-        Generate a TSDF volume for each object hypothesis or integrate into existing volumes.
+    def reconstruct_frame(
+        self, *, cas: CAS, output: AnnotatorOutputStruct, annotation_source: str
+    ) -> bool:
+        """Integrate the frame's masked object observations into tracked volumes."""
+        frame = self.prepare_volumes(cas=cas)
+        if frame is None:
+            return False
+        self.integrate_volumes(
+            frame=frame, output=output, annotation_source=annotation_source
+        )
+        return True
 
-        :return: Whether the TSDF integration was successful or not.
-        """
-        cas = self.get_cas()
-        if cas is None:
-            return Status.FAILURE
-
-        object_hypotheses: list[ObjectHypothesis] = cas.filter_annotations_by_type(
+    def prepare_volumes(self, *, cas: CAS) -> VolumeIntegrationFrame | None:
+        """Prepare masked RGB-D observations without changing tracked volumes."""
+        object_hypotheses = cas.filter_annotations_by_type(
             type_to_include=ObjectHypothesis
         )
-        if len(object_hypotheses) == 0:
-            return Status.FAILURE
+        if not object_hypotheses:
+            return None
 
         color_to_depth_ratio: ColorToDepthRatio = cas.color_to_depth_ratio
 
@@ -192,7 +226,7 @@ class TSDFAnnotator(ThreadedAnnotator[TSDFDescriptor]):
             )
 
         if len(volume_integration_inputs) == 0:
-            return Status.FAILURE
+            return None
 
         camera_intrinsic = Open3DCameraModelAdapter.to_intrinsic(
             camera_model=cas.require_camera_observation().effective_camera_model.scaled(
@@ -201,14 +235,13 @@ class TSDFAnnotator(ThreadedAnnotator[TSDFDescriptor]):
             )
         )
         color_image: npt.NDArray[np.uint8] = get_scaled_color_image_for_depth_image(
-            cas, copy.deepcopy(self.get_cas().get(view_name=CASViews.COLOR_IMAGE))
+            cas, copy.deepcopy(cas.get(view_name=CASViews.COLOR_IMAGE))
         )
         depth_image: npt.NDArray[np.float32] = copy.deepcopy(
-            self.get_cas().get(view_name=CASViews.DEPTH_IMAGE)
+            cas.get(view_name=CASViews.DEPTH_IMAGE)
         )
 
-        geometries: list[open3d.geometry.Geometry] = []
-        masks: list[npt.NDArray[np.uint8]] = []
+        observations: list[MaskedVolumeObservation] = []
         for volume_integration_input in volume_integration_inputs:
             object_hypothesis = volume_integration_input.object_hypothesis
             pose = volume_integration_input.pose
@@ -242,8 +275,6 @@ class TSDFAnnotator(ThreadedAnnotator[TSDFDescriptor]):
                     color_image[top:bottom, left:right] * mask[..., np.newaxis]
                 )
 
-            masks.append(mask)
-
             # Convert BGR (cv2 default) to RGB (open3d default) in-place
             cv2.cvtColor(masked_color, cv2.COLOR_BGR2RGB, dst=masked_color)
 
@@ -262,6 +293,35 @@ class TSDFAnnotator(ThreadedAnnotator[TSDFDescriptor]):
                 pose.rotation, pose.translation
             )
 
+            observations.append(
+                MaskedVolumeObservation(
+                    integration_input=volume_integration_input,
+                    image=rgbd_masked,
+                    mask=mask,
+                    camera_extrinsic=pose_in_camera,
+                )
+            )
+
+        return VolumeIntegrationFrame(
+            intrinsic=camera_intrinsic,
+            color_image=color_image,
+            observations=observations,
+        )
+
+    def integrate_volumes(
+        self,
+        *,
+        frame: VolumeIntegrationFrame,
+        output: AnnotatorOutputStruct,
+        annotation_source: str,
+    ) -> None:
+        """Integrate the masked observations and publish their reconstructed geometry."""
+        geometries: list[open3d.geometry.Geometry] = []
+        for observation in frame.observations:
+            volume_integration_input = observation.integration_input
+            object_hypothesis = volume_integration_input.object_hypothesis
+            pose = volume_integration_input.pose
+            pose_in_camera = observation.camera_extrinsic
             tracked_object = self.find_tracked_object(pose=pose)
             if tracked_object is not None:
                 volume = tracked_object["volume"]
@@ -281,12 +341,12 @@ class TSDFAnnotator(ThreadedAnnotator[TSDFDescriptor]):
 
             # Integrate with pose in camera coordinates
             volume.integrate(
-                rgbd_masked,
-                intrinsic=camera_intrinsic,
+                observation.image,
+                intrinsic=frame.intrinsic,
                 extrinsic=pose_in_camera,
             )
 
-            volume_annotation = TSDFAnnotation(source=self.get_class_name())
+            volume_annotation = TSDFAnnotation(source=annotation_source)
             volume_annotation.volume = volume
             volume_annotation.transform = pose_in_camera
             object_hypothesis.annotations.append(volume_annotation)
@@ -297,18 +357,18 @@ class TSDFAnnotator(ThreadedAnnotator[TSDFDescriptor]):
                 geometries.extend(vis_geom)
 
         vis_image = self.get_visualization_image(
-            image=color_image,
-            volume_integration_inputs=volume_integration_inputs,
-            masks=masks,
+            image=frame.color_image,
+            volume_integration_inputs=[
+                observation.integration_input for observation in frame.observations
+            ],
+            masks=[observation.mask for observation in frame.observations],
         )
-        self.get_annotator_output_struct().set_image(img=vis_image)
+        output.set_image(img=vis_image)
 
         vis_mode = self.descriptor.parameters.geometry_visualization_mode
         if vis_mode != TSDFAnnotatorVisualizationModes.NONE:
             logger.debug(f"Visualizing geometry for {len(geometries) // 3} objects")
-            self.get_annotator_output_struct().set_geometries(geometries=geometries)
-
-        return Status.SUCCESS
+            output.set_geometries(geometries=geometries)
 
     def get_visualization_image(
         self,
@@ -370,3 +430,23 @@ class TSDFAnnotator(ThreadedAnnotator[TSDFDescriptor]):
         else:
             logger.warning(f"Visualization mode '{vis_mode}' not supported!")
             return []
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class TSDFAnnotator(TSDFReconstruction, ThreadedAnnotator[TSDFDescriptor]):
+    """Reconstruct object surfaces across successive observations."""
+
+    def compute(self) -> Status:
+        """Reconstruct the current frame at :meth:`ThreadedAnnotator.compute`."""
+        cas = self.get_cas()
+        if cas is None:
+            return Status.FAILURE
+        succeeded = self.reconstruct_frame(
+            cas=cas,
+            output=self.get_annotator_output_struct(),
+            annotation_source=self.get_class_name(),
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE

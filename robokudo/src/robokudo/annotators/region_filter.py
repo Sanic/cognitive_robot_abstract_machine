@@ -13,6 +13,8 @@ This module provides an annotator for:
 # %% Imports
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass, field
 from timeit import default_timer
 
@@ -22,16 +24,25 @@ from py_trees.common import Status
 from semantic_digital_twin.world_description.world_entity import Region
 
 from robokudo.annotators.core import ThreadedAnnotator
+from robokudo.annotators.exceptions import RequestedRegionMissing
+from typing_extensions import TYPE_CHECKING
+
 from robokudo.cas import CASViews
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
 from robokudo.types.scene import RegionHypothesis
-from robokudo.utils.annotator_helper import get_world_to_camera_transform_matrix
 from robokudo.utils.error_handling import catch_and_raise_to_blackboard
 from robokudo.utils.region import (
     region_obb_in_camera_coordinates,
     region_pose_annotation,
 )
+
+if TYPE_CHECKING:
+    from semantic_digital_twin.world import World
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
+
+logger = logging.getLogger(__name__)
 
 # %% RegionFilter parameters
 
@@ -73,28 +84,40 @@ class RegionFilter(ThreadedAnnotator[RegionFilterDescriptor]):
 
     @catch_and_raise_to_blackboard
     def compute(self) -> Status:
-        """Filter point cloud using semantic map regions.
-
-        The method:
-
-        * Loads point cloud and query from CAS
-        * Loads world descriptor and active regions
-        * For each active region:
-          * Transforms region to camera frame
-          * Creates oriented bounding box
-          * Filters points within box
-          * Creates region hypothesis with pose
-        * Updates CAS with filtered cloud
-
-        :return: SUCCESS after processing
-        :raises Exception: If queried region not found in map
-        """
+        """Complete the current frame at :meth:`ThreadedAnnotator.compute`."""
         start_timer = default_timer()
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
+        succeeded = RegionCloudFilter(
+            parameters=self.descriptor.parameters, world=self.world
+        ).annotate(
+            cas=self.get_cas(),
+            output=self.get_annotator_output_struct(),
+        )
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE
+
+
+# %% Frame processing
+
+
+@dataclass(kw_only=True)
+class RegionCloudFilter:
+    """Restrict the frame cloud to regions selected from the world."""
+
+    parameters: RegionFilterParameters
+    """Settings for the frame being processed."""
+
+    world: World
+    """World whose regions or objects are sampled."""
+
+    def annotate(self, *, cas: CAS, output: AnnotatorOutputStruct) -> bool:
+        """Restrict the frame cloud to regions selected from the world."""
+        cloud = cas.get(view_name=CASViews.CLOUD)
 
         query = None
-        if self.get_cas().contains(view_name=CASViews.QUERY):
-            query = self.get_cas().get(view_name=CASViews.QUERY)
+        if cas.contains(view_name=CASViews.QUERY):
+            query = cas.get(view_name=CASViews.QUERY)
 
         regions = self.world.get_kinematic_structure_entity_by_type(entity_type=Region)
         all_regions = {str(region.name): region for region in regions}
@@ -105,36 +128,27 @@ class RegionFilter(ThreadedAnnotator[RegionFilterDescriptor]):
             queried_location = query.obj.location
             if (
                 queried_location != ""
-                and queried_location != self.descriptor.parameters.active_region
+                and queried_location != self.parameters.active_region
             ):
-                self.rk_logger.info(
+                logger.info(
                     f"Setting region filter to check for location '{queried_location}'"
                 )
-                active_regions = dict()
-                try:
-                    active_regions[queried_location] = all_regions[queried_location]
-                except KeyError:
-                    raise Exception(
-                        f"Couldn't find requested location {queried_location} in world descriptor"
-                    )
+                if queried_location not in all_regions:
+                    raise RequestedRegionMissing(region_name=queried_location)
+                active_regions = {queried_location: all_regions[queried_location]}
 
         visualized_geometries = []
         filtered_indices = set()
 
-        self.rk_logger.debug(f"Analyzing {len(active_regions.keys())}")
+        logger.debug(f"Analyzing {len(active_regions.keys())}")
 
-        try:
-            world_to_camera_transform = get_world_to_camera_transform_matrix(
-                self.get_cas()
-            )
-        except KeyError as err:
-            self.rk_logger.warning(
-                f"Couldn't find viewpoint in the common analysis structure: {err}"
-            )
-            return Status.FAILURE
+        observation = cas.camera_observation
+        if observation is None or observation.world_T_camera is None:
+            logger.warning("Cannot project world regions without a camera pose.")
+            return False
+        world_to_camera_transform = observation.camera_T_world.to_np()
 
-        for key, region in active_regions.items():
-            assert isinstance(region, Region)
+        for region in active_regions.values():
             # Will be used for saving the indices of the cloud for this specific region
             filtered_indices_for_this_region = set()
             # RegionHypothetis for this specific region
@@ -157,13 +171,13 @@ class RegionFilter(ThreadedAnnotator[RegionFilterDescriptor]):
             )
             region_hypothesis.points = filtered_cloud_for_this_region
             region_hypothesis.name = str(region.name)
-            self.get_cas().annotations.append(region_hypothesis)
+            cas.annotations.append(region_hypothesis)
 
             visualized_geometries.append({"name": str(region.name), "geometry": obb})
 
         # Place the filtered PointCloud into the CAS, overwriting the previous one
         filtered_cloud = cloud.select_by_index(list(filtered_indices))
-        self.get_cas().set(view_name=CASViews.CLOUD, value=filtered_cloud)
+        cas.set(view_name=CASViews.CLOUD, value=filtered_cloud)
 
         visualized_geometries.append(
             {"name": "filtered cloud", "geometry": filtered_cloud}
@@ -176,10 +190,6 @@ class RegionFilter(ThreadedAnnotator[RegionFilterDescriptor]):
                 "geometry": world_frame.transform(world_to_camera_transform),
             }
         )
-        self.get_annotator_output_struct().set_geometries(
-            geometries=visualized_geometries
-        )
+        output.set_geometries(geometries=visualized_geometries)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+        return True

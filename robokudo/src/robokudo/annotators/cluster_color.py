@@ -37,6 +37,7 @@ from robokudo.types.scene import AnalyzableAnnotation
 from robokudo.utils.cv_helper import crop_image
 
 if TYPE_CHECKING:
+    from robokudo.cas import CAS
     import numpy.typing as npt
 
 logger = logging.getLogger(__name__)
@@ -121,24 +122,13 @@ class ClusterColorDescriptor(AnnotatorDescriptor[ClusterColorParameters]):
 
 
 @dataclass(kw_only=True, eq=False)
-class ClusterColorAnnotator(BaseAnnotator[ClusterColorDescriptor]):
-    """
-    Calculate the semantic color for every Object Hypothesis (cluster) that has a RGB
-    ROI and a Mask.
+class ClusterColorAnalysis:
+    """Record dominant colors and render the per-object color distribution."""
 
-    This annotator analyzes object hypotheses by:
-
-    * Converting RGB image regions to HSV color space
-    * Using HSV thresholds to classify pixels into semantic color categories
-    * Counting pixel distributions for each color
-    * Annotating objects with their dominant colors
-
-    The color classification uses configurable thresholds for:
-
-    * Hue ranges for primary/secondary colors
-    * Saturation threshold for chromatic colors
-    * Value thresholds for black/white/grey
-    """
+    descriptor: ClusterColorDescriptor = field(
+        default_factory=ClusterColorDescriptor, repr=False
+    )
+    """Effective configuration shared by the two execution backends."""
 
     color_hue_positions: dict[Color, float] = field(init=False, repr=False)
     """Representative hue of each named color."""
@@ -171,7 +161,7 @@ class ClusterColorAnnotator(BaseAnnotator[ClusterColorDescriptor]):
     def __post_init__(self) -> None:
         """Initialize annotator resources after :meth:`robokudo.annotators.core.BaseAnnotator.__post_init__`."""
         super().__post_init__()
-        self.rk_logger.debug("%s.__init__()" % self.__class__.__name__)
+        logger.debug("%s.__init__()" % self.__class__.__name__)
 
         # This list defines the range of a certain color.
         hue_intervals = [
@@ -393,29 +383,17 @@ class ClusterColorAnnotator(BaseAnnotator[ClusterColorDescriptor]):
 
         return len(all_image_pixel_values_in_mask), color_count
 
-    def update(self) -> Status:
-        """
-        Process current scene to analyze colors of object hypotheses.
+    def process_frame(self, *, cas: CAS) -> bool:
+        """Record dominant colors and render the per-object color distribution."""
 
-        Steps:
-
-        * Gets current point cloud and color image
-        * Creates color annotations for each object hypothesis
-        * Updates visualization with color information
-        * Prepares 3D visualization geometries
-
-        :return: SUCCESS after processing is complete
-        """
-        start_timer = default_timer()
-
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
-        color = self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
+        cloud = cas.get(view_name=CASViews.CLOUD)
+        color = cas.get(view_name=CASViews.COLOR_IMAGE)
 
         # List for visualization purposes
         self.cluster_color_statistics = []
         self.cluster_image_regions = []
 
-        self.create_color_annotations(color=color)
+        self.create_color_annotations(cas=cas, color=color)
 
         visualization_img = copy.deepcopy(color)
         visualization_img = self.draw_visualization(visualization_img=visualization_img)
@@ -428,11 +406,11 @@ class ClusterColorAnnotator(BaseAnnotator[ClusterColorDescriptor]):
         self.get_annotator_output_struct().set_geometries(geometries=vis_geometries)
         self.get_annotator_output_struct().set_image(img=visualization_img)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+        return True
 
-    def create_color_annotations(self, *, color: npt.NDArray) -> None:
+    def create_color_annotations(
+        self, *, cas: CAS | None = None, color: npt.NDArray
+    ) -> None:
         """
         Create color annotations for all object hypotheses.
 
@@ -447,8 +425,10 @@ class ClusterColorAnnotator(BaseAnnotator[ClusterColorDescriptor]):
 
         :param color: Input color image
         """
+        if cas is None:
+            cas = self.get_cas()
         # Iterate over everything that is an Object hypothesis and calculate the colors
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
+        object_hypotheses = cas.filter_annotations_by_type(
             type_to_include=self.descriptor.parameters.analysis_scope
         )
 
@@ -511,7 +491,7 @@ class ClusterColorAnnotator(BaseAnnotator[ClusterColorDescriptor]):
                 if color_ratio > self.descriptor.parameters.ratio_annotation_threshold:
                     color_annotation = SemanticColor()
                     color_annotation.color = str(color_name.name.lower())
-                    color_annotation.source = self.get_class_name()
+                    color_annotation.source = type(self).__name__
                     color_annotation.ratio = color_ratio
                     object_hypothesis.annotations.append(color_annotation)
                 else:
@@ -608,3 +588,22 @@ class ClusterColorAnnotator(BaseAnnotator[ClusterColorDescriptor]):
                     thickness=-1,
                 )
         return visualization_img
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class ClusterColorAnnotator(
+    ClusterColorAnalysis, BaseAnnotator[ClusterColorDescriptor]
+):
+    """Record dominant colors and render the per-object color distribution."""
+
+    def update(self) -> Status:
+        """Process the current frame through the behavior-tree lifecycle."""
+        start_timer = default_timer()
+        succeeded = self.process_frame(cas=self.get_cas())
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE

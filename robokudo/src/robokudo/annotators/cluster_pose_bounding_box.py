@@ -38,6 +38,9 @@ from robokudo.utils.transform import (
 if TYPE_CHECKING:
     import numpy.typing as npt
 
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
+
 logger = logging.getLogger(__name__)
 
 
@@ -82,6 +85,41 @@ class ClusterPoseBoundingBoxAnnotator(BaseAnnotator[ClusterPoseBoundingBoxDescri
     def adjust_bb_orientation_by_bb_size(
         self, *, pose_orientation: npt.NDArray, bounding_box_extents: list
     ) -> tuple[npt.NDArray, list]:
+        """Align bounding box axes from longest to shortest extent."""
+        return ClusterBoundingBoxFit.adjust_bb_orientation_by_bb_size(
+            pose_orientation=pose_orientation, bounding_box_extents=bounding_box_extents
+        )
+
+    def update(self) -> Status:
+        """Fit poses and boxes for the current hypotheses and update their visualization."""
+        start_timer = default_timer()
+        fitted = ClusterBoundingBoxFit(parameters=self.descriptor.parameters).annotate(
+            cas=self.get_cas(),
+            output=self.get_annotator_output_struct(),
+            annotation_source=self.get_class_name(),
+        )
+        if not fitted:
+            return Status.FAILURE
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS
+
+
+# %% Cluster bounding-box fitting
+
+
+@dataclass(kw_only=True)
+class ClusterBoundingBoxFit:
+    """Fit world-aligned boxes to clusters and record their poses in camera coordinates."""
+
+    parameters: ClusterPoseBoundingBoxParameters
+    """Axis alignment and box display settings."""
+
+    @staticmethod
+    def adjust_bb_orientation_by_bb_size(
+        *, pose_orientation: npt.NDArray, bounding_box_extents: list
+    ) -> tuple[npt.NDArray, list]:
         """
         Align bounding box axes from longest to shortest extent.
 
@@ -110,29 +148,15 @@ class ClusterPoseBoundingBoxAnnotator(BaseAnnotator[ClusterPoseBoundingBoxDescri
             new_bounding_box_extents,
         )
 
-    def update(self) -> Status:
-        """Process object hypotheses and estimate poses.
-
-        The method:
-
-        * Loads point cloud from CAS
-        * For each object hypothesis:
-          * Transforms points to world frame
-          * Projects to 2D for orientation estimation
-          * Calculates minimum area rectangle
-          * Creates oriented bounding box
-          * Generates pose and box annotations
-          * Creates visualization markers
-
-        :return: SUCCESS after processing, FAILURE if transform not found
-        """
-        start_timer = default_timer()
-
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
+    def annotate(
+        self, *, cas: CAS, output: AnnotatorOutputStruct, annotation_source: str
+    ) -> bool:
+        """Record cluster boxes, returning false if a fit needs a missing camera pose."""
+        cloud = cas.get(view_name=CASViews.CLOUD)
         geometries_to_visualize = []
 
         # Iterate over everything that is an Object hypothesis and calculate the centroid
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
+        object_hypotheses = cas.filter_annotations_by_type(
             type_to_include=ObjectHypothesis
         )
         for object_hypothesis in object_hypotheses:
@@ -146,15 +170,13 @@ class ClusterPoseBoundingBoxAnnotator(BaseAnnotator[ClusterPoseBoundingBoxDescri
             # avoid altering the points in the CAS
             cluster_cloud = copy.deepcopy(object_hypothesis.points)
 
-            try:
-                cluster_cloud_in_world = transform_cloud_from_camera_to_world(
-                    self.get_cas(), cluster_cloud, transform_inplace=True
-                )
-            except Exception as e:
-                logger.warning(
-                    f"Couldn't find camera viewpoint in the common analysis structure. Error: {e}"
-                )
-                return Status.FAILURE
+            observation = cas.camera_observation
+            if observation is None or observation.world_T_camera is None:
+                logger.warning("Cannot fit a world-aligned box without a camera pose.")
+                return False
+            cluster_cloud_in_world = transform_cloud_from_camera_to_world(
+                cas, cluster_cloud, transform_inplace=True
+            )
 
             # Project cluster points to 2d (onto the world plane with z as the normal)
             min_x, min_y, min_z = numpy.asarray(cluster_cloud_in_world.points).min(
@@ -197,9 +219,7 @@ class ClusterPoseBoundingBoxAnnotator(BaseAnnotator[ClusterPoseBoundingBoxDescri
                 rotation_matrix_in_world, translation_in_world
             )
 
-            world_to_camera_transform = get_world_to_camera_transform_matrix(
-                self.get_cas()
-            )
+            world_to_camera_transform = get_world_to_camera_transform_matrix(cas)
 
             cluster_transform_in_camera = numpy.matmul(
                 world_to_camera_transform, cluster_transform_in_world
@@ -210,7 +230,7 @@ class ClusterPoseBoundingBoxAnnotator(BaseAnnotator[ClusterPoseBoundingBoxDescri
 
             # We've finished calculating the transformation and size of the bounding box.
             # If the pose shall be aligned w.r.t the bbox extents, call the corresponding method
-            if self.descriptor.parameters.align_x_axis_by_maximum_bounding_box_extent:
+            if self.parameters.align_x_axis_by_maximum_bounding_box_extent:
                 aligned_orientation, aligned_extents = (
                     self.adjust_bb_orientation_by_bb_size(
                         pose_orientation=cluster_rotation_in_camera,
@@ -239,7 +259,7 @@ class ClusterPoseBoundingBoxAnnotator(BaseAnnotator[ClusterPoseBoundingBoxDescri
             pose_annotation.rotation = list(
                 get_quaternion_from_rotation_matrix(cluster_rotation_in_camera)
             )
-            pose_annotation.source = self.get_class_name()
+            pose_annotation.source = annotation_source
             object_hypothesis.annotations.append(pose_annotation)
 
             # Generate a BB from the cluster info for visualization
@@ -248,9 +268,7 @@ class ClusterPoseBoundingBoxAnnotator(BaseAnnotator[ClusterPoseBoundingBoxDescri
                 R=cluster_rotation_in_camera,
                 extent=numpy.array(bounding_box_extents),
             )
-            cluster_obb.color = (
-                self.descriptor.parameters.bounding_box_visualization_color
-            )
+            cluster_obb.color = self.parameters.bounding_box_visualization_color
 
             rk_bb = BoundingBox3DAnnotation()
             rk_bb.x_length = bounding_box_extents[0]
@@ -258,7 +276,7 @@ class ClusterPoseBoundingBoxAnnotator(BaseAnnotator[ClusterPoseBoundingBoxDescri
             rk_bb.z_length = bounding_box_extents[2]
             rk_bb.pose.translation = cluster_translation_in_camera
             rk_bb.pose.rotation = pose_annotation.rotation
-            rk_bb.source = self.get_class_name()
+            rk_bb.source = annotation_source
 
             object_hypothesis.annotations.append(rk_bb)
 
@@ -270,8 +288,6 @@ class ClusterPoseBoundingBoxAnnotator(BaseAnnotator[ClusterPoseBoundingBoxDescri
         ]
         vis_geometries.extend(geometries_to_visualize)
 
-        self.get_annotator_output_struct().set_geometries(geometries=vis_geometries)
+        output.set_geometries(geometries=vis_geometries)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+        return True

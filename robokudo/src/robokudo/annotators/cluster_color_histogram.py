@@ -29,7 +29,8 @@ from timeit import default_timer
 import cv2
 import numpy as np
 
-from matplotlib import pyplot as plt
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 from py_trees.common import Status
 from typing_extensions import TYPE_CHECKING
 
@@ -41,6 +42,7 @@ from robokudo.types.annotation import ColorHistogram
 from robokudo.types.scene import ObjectHypothesis
 
 if TYPE_CHECKING:
+    from robokudo.cas import CAS
     import numpy.typing as npt
 
 logger = logging.getLogger(__name__)
@@ -82,37 +84,23 @@ class ClusterColorHistogramDescriptor(
 
 
 @dataclass(kw_only=True, eq=False)
-class ClusterColorHistogramAnnotator(BaseAnnotator[ClusterColorHistogramDescriptor]):
-    """Hue and saturation histogram analysis for object hypotheses with RGB ROI and Mask.
+class ClusterColorHistograms:
+    """Calculate hue and saturation histograms for object regions."""
 
-    This annotator:
+    descriptor: ClusterColorHistogramDescriptor = field(
+        default_factory=ClusterColorHistogramDescriptor, repr=False
+    )
+    """Effective configuration shared by the two execution backends."""
 
-    * Calculates 2D histograms of hue and saturation
-    * Processes masked ROIs from object hypotheses
-    * Normalizes histogram distributions
-    * Optionally generates visualization plots
+    def process_frame(self, *, cas: CAS) -> bool:
+        """Calculate hue and saturation histograms for object regions."""
 
-    .. warning::
-       Histogram plotting can significantly impact performance (200-500ms).
-    """
+        cloud = cas.get(view_name=CASViews.CLOUD)
+        color = cas.get(view_name=CASViews.COLOR_IMAGE)
 
-    def update(self) -> Status:
-        """Process object hypotheses and calculate color histograms.
-
-        The method:
-
-        * Loads point cloud and color image from CAS
-        * Creates color histogram annotations
-        * Updates visualization if enabled
-
-        :return: SUCCESS after processing
-        """
-        start_timer = default_timer()
-
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
-        color = self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
-
-        visualization_img = self.create_color_histogram_annotations(color=color)
+        visualization_img = self.create_color_histogram_annotations(
+            cas=cas, color=color
+        )
 
         if visualization_img is None:  # no plots have been generated?
             visualization_img = copy.deepcopy(color)
@@ -125,12 +113,10 @@ class ClusterColorHistogramAnnotator(BaseAnnotator[ClusterColorHistogramDescript
         self.get_annotator_output_struct().set_geometries(geometries=vis_geometries)
         self.get_annotator_output_struct().set_image(img=visualization_img)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+        return True
 
     def create_color_histogram_annotations(
-        self, *, color: npt.NDArray
+        self, *, cas: CAS | None = None, color: npt.NDArray
     ) -> npt.NDArray | None:
         """Calculate 2D color histograms for object hypotheses.
 
@@ -146,20 +132,27 @@ class ClusterColorHistogramAnnotator(BaseAnnotator[ClusterColorHistogramDescript
         :param color: Input color image
         :return: Combined histogram plot image if enabled, None otherwise
         """
+        if cas is None:
+            cas = self.get_cas()
         # Iterate over everything that is a Object hypothesis and calculate the colors
         cluster_index = 0
 
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
+        object_hypotheses = cas.filter_annotations_by_type(
             type_to_include=ObjectHypothesis
         )
+        if not object_hypotheses:
+            return None
 
+        canvas = None
         if self.descriptor.parameters.generate_plot_output:
             plot_columns = 3
             cluster_count = len(object_hypotheses)
-            fig, axes = plt.subplots(
+            figure = Figure()
+            canvas = FigureCanvasAgg(figure)
+            axes = figure.subplots(
                 nrows=math.ceil(cluster_count / plot_columns), ncols=plot_columns
             )
-            fig.tight_layout()
+            figure.tight_layout()
             axes1d = axes.ravel()
 
         for object_hypothesis in object_hypotheses:
@@ -205,8 +198,8 @@ class ClusterColorHistogramAnnotator(BaseAnnotator[ClusterColorHistogramDescript
             object_hypothesis.annotations.append(color_histogram_annotation)
 
             # Add the histogram to the plot if desired
-            if self.descriptor.parameters.generate_plot_output:
-                p = axes1d[cluster_index].imshow(
+            if canvas is not None:
+                axes1d[cluster_index].imshow(
                     normalized_histogram2d, interpolation="nearest"
                 )
                 axes1d[cluster_index].set_title(
@@ -218,13 +211,27 @@ class ClusterColorHistogramAnnotator(BaseAnnotator[ClusterColorHistogramDescript
             cluster_index += 1
 
         # Draw the final result containing all plots if desired
-        if self.descriptor.parameters.generate_plot_output:
-            # https://stackoverflow.com/questions/43099734/combining-cv2-imshow-with-matplotlib-plt-show-in-real-time/43101480
-            fig.canvas.draw()
-            # Matplotlib >= 3.10 removed tostring_rgb(); buffer_rgba() is the supported Agg buffer API.
-            img = np.asarray(fig.canvas.buffer_rgba())
-            img = cv2.cvtColor(img, cv2.COLOR_RGBA2BGR)
-            plt.cla()  # cleanup figures
-            return img
+        if canvas is not None:
+            canvas.draw()
+            return cv2.cvtColor(np.asarray(canvas.buffer_rgba()), cv2.COLOR_RGBA2BGR)
 
         return None
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class ClusterColorHistogramAnnotator(
+    ClusterColorHistograms, BaseAnnotator[ClusterColorHistogramDescriptor]
+):
+    """Calculate hue and saturation histograms for object regions."""
+
+    def update(self) -> Status:
+        """Process the current frame through the behavior-tree lifecycle."""
+        start_timer = default_timer()
+        succeeded = self.process_frame(cas=self.get_cas())
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE

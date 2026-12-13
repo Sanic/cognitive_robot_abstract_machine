@@ -13,10 +13,12 @@ from dataclasses import dataclass, field
 from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.pointcloud_cluster_extractor import (
+    NaivePointCloudClustering,
     PointCloudClusterExtractorParameters,
     PointCloudClustering,
 )
 from robokudo.exceptions import PlaneModelMissing, PointCloudTooSmallForClustering
+from robokudo.annotators.statechart.frame_processing import ThreadedFrameProcessingNode
 from robokudo.statechart.nodes import ThreadedAnnotatorNode
 
 if TYPE_CHECKING:
@@ -49,3 +51,12 @@ class PointCloudClusterExtractor(ThreadedAnnotatorNode):
             "Cannot extract clusters without a plane and enough points above it."
         )
         return False
+
+
+@dataclass(eq=False, repr=False, kw_only=True)
+class NaivePointCloudClusterExtractor(
+    NaivePointCloudClustering, ThreadedFrameProcessingNode
+):
+    """
+    Cluster the whole point cloud and record the projected object regions.
+    """

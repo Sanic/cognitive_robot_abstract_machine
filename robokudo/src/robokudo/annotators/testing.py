@@ -45,6 +45,29 @@ from robokudo.datastructures.annotator_parameters import AnnotatorParameters
 from robokudo.types.scene import ObjectHypothesis
 from robokudo.utils.error_handling import catch_and_raise_to_blackboard
 
+from numpy.typing import NDArray
+
+
+# %% Test visualization
+
+
+def mark_test_frame(*, color: NDArray[np.uint8]) -> NDArray[np.uint8]:
+    """Draw the shared test marker on a copy of the input image."""
+    vis = copy.deepcopy(color)
+
+    vis = cv2.putText(
+        vis,
+        str(datetime.datetime.now()),
+        (50, 50),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.5,
+        (0, 255, 0),
+        2,
+    )
+    vis = cv2.rectangle(vis, (400, 400), (650, 650), (0, 0, 255), 2)
+    return vis
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -82,19 +105,9 @@ class SlowAnnotator(ThreadedAnnotator):
         )
 
         self.color = self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
-        vis = copy.deepcopy(self.color)
-
-        vis = cv2.putText(
-            vis,
-            str(datetime.datetime.now()),
-            (50, 50),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.5,
-            (0, 255, 0),
-            2,
+        self.get_annotator_output_struct().set_image(
+            img=mark_test_frame(color=self.color)
         )
-        vis = cv2.rectangle(vis, (400, 400), (650, 650), (0, 0, 255), 2)
-        self.get_annotator_output_struct().set_image(img=vis)
 
         time.sleep(self.sleep_duration_seconds)  # in s
 
@@ -350,13 +363,13 @@ class ScopedAnnotator(BaseAnnotator[ScopedDescriptor]):
 
         # Your Annotator now has to decide which kinds of data it expects and how it would process them
         if ObjectHypothesis in data_to_analyze:
-            print(f"Annotator is in OH-Analysis mode")
+            print("Annotator is in OH-Analysis mode")
             object_hypotheses = data_to_analyze[ObjectHypothesis]
             for object_hypothesis in object_hypotheses:
                 assert isinstance(object_hypothesis, ObjectHypothesis)
                 print(f"OH ID: {object_hypothesis.id}")
         else:
-            print(f"Annotator is in Scene-Analysis mode")
+            print("Annotator is in Scene-Analysis mode")
             cloud = data_to_analyze[CASViews.CLOUD]
             print(f"Cloud points: {len(cloud.points)}")
 

@@ -61,6 +61,7 @@ from robokudo.utils.transform import (
 from robokudo.world_descriptor import PredefinedObject
 
 if TYPE_CHECKING:
+    from robokudo.cas import CAS
     import numpy.typing as npt
     import open3d
     from semantic_digital_twin.datastructures.camera_model import PinholeCameraModel
@@ -131,21 +132,13 @@ class StaticObjectDetectorDescriptor(
 
 
 @dataclass(kw_only=True, eq=False)
-class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor]):
-    """
-    Find a cluster based on a preconfigured Bounding Box, Pose and Class name.
+class StaticObjectDetection:
+    """Detect instances of objects whose geometry and placement are known."""
 
-    This annotator can:
-
-    * Create object hypotheses at fixed locations using manual bounding box coordinates
-    * Read predefined objects from the shared world to automatically infer bounding boxes
-    * Generate pose annotations in either camera or world coordinates
-    * Create masks for the detected regions
-
-    .. note::
-       The detector supports both Euler angles and quaternions for rotation specification.
-       Parameters can be dynamically reconfigured through ROS dynamic reconfigure.
-    """
+    descriptor: StaticObjectDetectorDescriptor = field(
+        default_factory=StaticObjectDetectorDescriptor, repr=False
+    )
+    """Effective configuration shared by the two execution backends."""
 
     color: npt.NDArray | None = field(default=None, init=False, repr=False)
     """Color image retained for the current computation."""
@@ -171,17 +164,23 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
     )
     """Semantic-world bodies retained by configured object name."""
 
-    def detect_from_bb_descriptor(self, *, color_rgb: npt.NDArray) -> ObjectHypothesis:
+    def detect_from_bb_descriptor(
+        self, *, cas: CAS | None = None, color_rgb: npt.NDArray
+    ) -> ObjectHypothesis:
         """
         Detect objects using the configured bounding box.
 
         :param color_rgb: Image in RGB order
         """
+        if cas is None:
+            cas = self.get_cas()
         object_hypothesis = ObjectHypothesis()
         object_hypothesis.id = str(0)
-        object_hypothesis.source = self.get_class_name()
+        object_hypothesis.source = type(self).__name__
 
-        object_hypothesis.points = self.get_cloud_from_2d_bb_roi(color_rgb=color_rgb)
+        object_hypothesis.points = self.get_cloud_from_2d_bb_roi(
+            cas=cas, color_rgb=color_rgb
+        )
         # Use bounding box coordinates relative to the color image.
         object_hypothesis.roi.roi.pos.x = self.descriptor.parameters.bounding_box_x
         object_hypothesis.roi.roi.pos.y = self.descriptor.parameters.bounding_box_y
@@ -226,6 +225,7 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
     def detect_from_body(
         self,
         *,
+        cas: CAS | None = None,
         body: Body,
         object_id: int = 0,
         camera_T_world: HomogeneousTransformationMatrix3Dimensional | None = None,
@@ -240,13 +240,15 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
         :raises CameraObservationMissing: If no transform or camera observation is available.
         :raises CameraPoseMissing: If the observation has no sampled camera pose.
         """
+        if cas is None:
+            cas = self.get_cas()
         object_hypothesis = ObjectHypothesis()
         object_hypothesis.id = str(object_id)
-        object_hypothesis.source = self.get_class_name()
+        object_hypothesis.source = type(self).__name__
         object_hypothesis.object_knowledge = body
 
         if camera_T_world is None:
-            camera_T_world = self.get_cas().require_camera_observation().camera_T_world
+            camera_T_world = cas.require_camera_observation().camera_T_world
 
         shape_collection = self._select_body_shape_collection(body=body)
         if shape_collection is None:
@@ -271,12 +273,10 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
         oriented_bounding_box = create_oriented_bounding_box(
             bounding_box_scale.to_np(), camera_T_bounding_box.to_np()
         )
-        corner_points = get_2d_bounding_rect_from_3d_bb(
-            self.get_cas(), oriented_bounding_box
-        )
+        corner_points = get_2d_bounding_rect_from_3d_bb(cas, oriented_bounding_box)
 
-        image_height = self.get_cas().get(view_name=CASViews.COLOR_IMAGE).shape[0]
-        image_width = self.get_cas().get(view_name=CASViews.COLOR_IMAGE).shape[1]
+        image_height = cas.get(view_name=CASViews.COLOR_IMAGE).shape[0]
+        image_width = cas.get(view_name=CASViews.COLOR_IMAGE).shape[1]
 
         if rect_outside_image(corner_points, image_width, image_height):
             logger.info(
@@ -303,7 +303,7 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
 
         if self.descriptor.parameters.create_pose_annotation:
             pose_annotation = PoseAnnotation()
-            pose_annotation.source = self.get_class_name()
+            pose_annotation.source = type(self).__name__
             pose_annotation.translation = object_translation_in_camera
             pose_annotation.rotation = object_rotation_in_camera
 
@@ -311,7 +311,7 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
 
         if self.descriptor.parameters.create_bounding_box_annotation:
             bounding_box_annotation = BoundingBox3DAnnotation()
-            bounding_box_annotation.source = self.get_class_name()
+            bounding_box_annotation.source = type(self).__name__
             bounding_box_annotation.pose = Pose()
             bounding_box_annotation.pose.translation = object_translation_in_camera
             bounding_box_annotation.pose.rotation = object_rotation_in_camera
@@ -331,6 +331,7 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
     def detect_from_body_base(
         self,
         *,
+        cas: CAS | None = None,
         camera_T_world: HomogeneousTransformationMatrix3Dimensional | None = None,
     ) -> list[ObjectHypothesis]:
         """
@@ -339,45 +340,27 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
         :param camera_T_world: Sampled transform from world into optical coordinates.
         :return: Hypotheses for visible configured bodies.
         """
+        if cas is None:
+            cas = self.get_cas()
         object_hypotheses = []
         for class_name in self.descriptor.parameters.class_names:
             body = self.object_bodies_by_name.get(class_name)
             if body is None:
                 continue
             object_hypothesis = self.detect_from_body(
-                body=body, camera_T_world=camera_T_world
+                cas=cas, body=body, camera_T_world=camera_T_world
             )
             if object_hypothesis is not None:
                 object_hypotheses.append(object_hypothesis)
 
         return object_hypotheses
 
-    @catch_and_raise_to_blackboard
-    def update(self) -> Status:
-        """
-        Process current scene to detect configured static objects.
+    def process_frame(self, *, cas: CAS) -> bool:
+        """Detect instances of objects whose geometry and placement are known."""
 
-        Steps:
-
-        * Gets current color image, depth image and point cloud
-        * If using a world descriptor, validates object class exists
-        * Scales color image to match depth image
-        * Creates object hypothesis with:
-
-          * Bounding box from configuration or world descriptor
-          * Pose annotation if enabled
-          * Point cloud from ROI
-          * Mask if enabled
-
-        :return: SUCCESS if detection completed, FAILURE if required transforms not found
-        :raises ColorToDepthRatioMissing: If color-to-depth ratio is not set
-        :raises UnknownMode: If the configured static object mode is unsupported
-        """
-        start_timer = default_timer()
-
-        self.color = self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
-        self.depth = self.get_cas().get(view_name=CASViews.DEPTH_IMAGE)
-        self.cloud = self.get_cas().get(view_name=CASViews.CLOUD)
+        self.color = cas.get(view_name=CASViews.COLOR_IMAGE)
+        self.depth = cas.get(view_name=CASViews.DEPTH_IMAGE)
+        self.cloud = cas.get(view_name=CASViews.CLOUD)
 
         world_frame_required = False
         camera_T_world = None
@@ -400,32 +383,27 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
             # Do some sanity checks and quit early if necessary
             for class_name in self.descriptor.parameters.class_names:
                 if class_name not in self.object_bodies_by_name:
-                    self.feedback_message = (
-                        f"Couldn't find {class_name} in world descriptor"
+                    logger.warning(
+                        "Cannot find %s in the world descriptor.", class_name
                     )
-                    logger.warning(self.feedback_message)
-                    return Status.SUCCESS
+                    return True
 
             world_frame_required = True
 
         if world_frame_required:
-            observation = self.get_cas().camera_observation
+            observation = cas.camera_observation
             if observation is None or observation.world_T_camera is None:
                 logger.warning(
                     "Could not find world-to-camera transform in the common analysis structure"
                 )
-                return Status.FAILURE
+                return False
             camera_T_world = observation.camera_T_world
 
         # Scale the image down so that it matches the depth image size
-        resized_color = get_scaled_color_image_for_depth_image(
-            self.get_cas(), self.color
-        )
-        color_to_depth_ratio = self.get_cas().color_to_depth_ratio
+        resized_color = get_scaled_color_image_for_depth_image(cas, self.color)
+        color_to_depth_ratio = cas.color_to_depth_ratio
         pointcloud_camera_model = (
-            self.get_cas()
-            .require_camera_observation()
-            .effective_camera_model.scaled(
+            cas.require_camera_observation().effective_camera_model.scaled(
                 scale_x=color_to_depth_ratio.horizontal,
                 scale_y=color_to_depth_ratio.vertical,
             )
@@ -437,24 +415,26 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
         object_hypotheses = []
 
         if self.descriptor.parameters.mode == StaticObjectMode.BOUNDING_BOX:
-            object_hypothesis = self.detect_from_bb_descriptor(color_rgb=color_rgb)
+            object_hypothesis = self.detect_from_bb_descriptor(
+                cas=cas, color_rgb=color_rgb
+            )
             if object_hypothesis is None:
-                return Status.SUCCESS
+                return True
             object_hypotheses.append(object_hypothesis)
         elif self.descriptor.parameters.mode == StaticObjectMode.WORLD_DESCRIPTOR:
             object_hypotheses = self.detect_from_body_base(
-                camera_T_world=camera_T_world
+                cas=cas, camera_T_world=camera_T_world
             )
             if len(object_hypotheses) == 0:
                 # Simply return early but don't die
-                return Status.SUCCESS
+                return True
         else:
             raise UnknownMode(
                 mode=self.descriptor.parameters.mode,
                 context="StaticObjectDetectorAnnotator",
             )
 
-        self.get_cas().annotations.extend(object_hypotheses)
+        cas.annotations.extend(object_hypotheses)
 
         #
         # Create visualization Output
@@ -497,9 +477,7 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
 
         self.get_annotator_output_struct().set_image(img=visualization_image)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+        return True
 
     @classmethod
     def add_classification_annotation(
@@ -545,7 +523,7 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
         return rotation_list
 
     def get_cloud_from_2d_bb_roi(
-        self, *, color_rgb: npt.NDArray
+        self, *, cas: CAS | None = None, color_rgb: npt.NDArray
     ) -> open3d.geometry.PointCloud:
         """
         Build the point cloud of the depth measurements inside the configured bounding
@@ -555,19 +533,39 @@ class StaticObjectDetectorAnnotator(BaseAnnotator[StaticObjectDetectorDescriptor
             resolution.
         :return: The colored point cloud of the depth measurements inside the box.
         """
+        if cas is None:
+            cas = self.get_cas()
         parameters = self.descriptor.parameters
         box = Rect(
             pos=Point2D(x=parameters.bounding_box_x, y=parameters.bounding_box_y),
             width=parameters.bounding_box_width,
             height=parameters.bounding_box_height,
         )
-        left, top, right, bottom = (
-            self.get_cas()
-            .color_to_depth_ratio.depth_region(region=box)
-            .get_corner_points()
-        )
+        left, top, right, bottom = cas.color_to_depth_ratio.depth_region(
+            region=box
+        ).get_corner_points()
         mask = np.zeros_like(self.depth, dtype=np.uint8)
         mask[top:bottom, left:right] = 255
         return get_cloud_from_rgb_depth_and_mask(
             color_rgb, self.depth, mask, self.camera_model, mask_true_value=255
         )
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class StaticObjectDetectorAnnotator(
+    StaticObjectDetection, BaseAnnotator[StaticObjectDetectorDescriptor]
+):
+    """Detect instances of objects whose geometry and placement are known."""
+
+    @catch_and_raise_to_blackboard
+    def update(self) -> Status:
+        """Process the current frame through the behavior-tree lifecycle."""
+        start_timer = default_timer()
+        succeeded = self.process_frame(cas=self.get_cas())
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE

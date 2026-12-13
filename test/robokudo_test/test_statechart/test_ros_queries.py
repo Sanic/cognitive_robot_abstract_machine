@@ -1,0 +1,265 @@
+"""
+Exercise statechart queries over the same ROS action used by RoboKudo clients.
+"""
+
+from __future__ import annotations
+
+# %% Imports
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from dataclasses import dataclass
+from datetime import timedelta
+from queue import Queue
+
+import pytest
+from action_msgs.msg import GoalStatus
+from rclpy.action import ActionClient
+from robokudo_msgs.action import Query
+from typing_extensions import TYPE_CHECKING
+
+from robokudo.annotators.statechart.query import (
+    AttachQuery,
+    GenerateQueryResult,
+    PerceptionQueries,
+    QueryAnnotator,
+    QueryFeedback,
+)
+from robokudo.statechart.nodes import CameraReaderNode
+from robokudo.statechart.process import StatechartRoboKudo
+from robokudo.statechart.runner import StatechartAnalysisEngine, StatechartEngine
+
+from .._perception_world import wait_until
+from ..dataset.camera_mimics import CameraDeliveringFramesOfTheTest, CameraName
+from ._annotator_mimics import (
+    AnnotationError,
+    AnnotatorRaising,
+    AnnotatorRecordingItsCAS,
+    pipeline_reading_the_camera_of_the_test,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from cramph.node import StatechartNode
+    from rclpy.node import Node
+    from semantic_digital_twin.world import World
+
+
+# %% Query pipeline and transport fixtures
+
+
+@dataclass(kw_only=True)
+class EngineAnsweringQueries(StatechartAnalysisEngine):
+    """
+    Wait for a camera frame, then run one configurable perception stage.
+    """
+
+    camera: CameraDeliveringFramesOfTheTest
+    """
+    Source of the frame used by the next goal.
+    """
+
+    annotator: StatechartNode
+    """
+    Perception stage the test wants to run before producing a result.
+    """
+
+    def build(self, *, world: World) -> StatechartEngine:
+        queries = PerceptionQueries()
+        return StatechartEngine(
+            pipeline=pipeline_reading_the_camera_of_the_test(
+                nodes=[
+                    QueryAnnotator(queries=queries),
+                    QueryFeedback(queries=queries, feedback_text="Goal claimed"),
+                    CameraReaderNode(),
+                    AttachQuery(queries=queries),
+                    self.annotator,
+                    GenerateQueryResult(queries=queries),
+                ]
+            ),
+            cameras={CameraName.CAMERA_OF_THE_TEST: self.camera},
+        )
+
+
+@pytest.fixture
+def query_client(*, other_process_node: Node) -> Iterator[ActionClient]:
+    """
+    Connect from a ROS node that the perception process does not own.
+    """
+    client = ActionClient(other_process_node, Query, "/robokudo/query")
+    yield client
+    client.destroy()
+
+
+# %% ROS goal outcomes
+
+
+@pytest.mark.parametrize(
+    ("annotator", "expected_status"),
+    [
+        (AnnotatorRecordingItsCAS(), GoalStatus.STATUS_SUCCEEDED),
+        (
+            AnnotatorRecordingItsCAS(annotation_succeeds=False),
+            GoalStatus.STATUS_ABORTED,
+        ),
+        (AnnotatorRaising(), GoalStatus.STATUS_ABORTED),
+    ],
+)
+def test_ros_query_reports_the_annotation_outcome(
+    *,
+    node: Node,
+    query_client: ActionClient,
+    annotator: StatechartNode,
+    expected_status: int,
+) -> None:
+    """
+    Return a successful empty result or abort the goal on perception failure.
+    """
+    process = StatechartRoboKudo(
+        node=node,
+        analysis_engine=EngineAnsweringQueries(
+            camera=CameraDeliveringFramesOfTheTest(has_unread_frame=True),
+            annotator=annotator,
+        ),
+        include_gui=False,
+        tick_rate=30,
+        world_discovery_timeout=0,
+    )
+    with ExitStack() as cleanup:
+        cleanup.callback(process.close)
+        process.start()
+        assert query_client.wait_for_server(timeout_sec=3)
+        worker = cleanup.enter_context(ThreadPoolExecutor(max_workers=1))
+        running = worker.submit(process.run)
+        cleanup.callback(process.request_stop)
+
+        feedback: Queue[Query.Feedback] = Queue()
+        accepted = query_client.send_goal_async(
+            Query.Goal(),
+            feedback_callback=lambda message: feedback.put(message.feedback),
+        )
+        assert wait_until(accepted.done, timeout=timedelta(seconds=5))
+        goal = accepted.result()
+        assert goal.accepted is True
+        outcome = goal.get_result_async()
+        assert wait_until(outcome.done, timeout=timedelta(seconds=5))
+        reply = outcome.result()
+        assert reply.status == expected_status
+        assert reply.result == Query.Result(
+            text_result="Aborted"
+            if expected_status == GoalStatus.STATUS_ABORTED
+            else ""
+        )
+        assert feedback.get(timeout=5) == Query.Feedback(feedback="Goal claimed")
+        if isinstance(annotator, AnnotatorRaising):
+            with pytest.raises(AnnotationError):
+                running.result(timeout=5)
+        else:
+            assert running.done() is False
+
+
+@pytest.mark.parametrize("cancel_queued", [False, True])
+def test_ros_query_cancels_during_a_camera_wait(
+    *,
+    node: Node,
+    query_client: ActionClient,
+    cancel_queued: bool,
+) -> None:
+    """
+    Cancel the active or queued goal while the camera has no frames.
+    """
+    process = StatechartRoboKudo(
+        node=node,
+        analysis_engine=EngineAnsweringQueries(
+            camera=CameraDeliveringFramesOfTheTest(),
+            annotator=AnnotatorRecordingItsCAS(),
+        ),
+        include_gui=False,
+        tick_rate=30,
+        world_discovery_timeout=0,
+    )
+    with ExitStack() as cleanup:
+        cleanup.callback(process.close)
+        process.start()
+        assert query_client.wait_for_server(timeout_sec=3)
+        worker = cleanup.enter_context(ThreadPoolExecutor(max_workers=1))
+        worker.submit(process.run)
+        cleanup.callback(process.request_stop)
+
+        feedback: Queue[Query.Feedback] = Queue()
+        accepted = query_client.send_goal_async(
+            Query.Goal(),
+            feedback_callback=lambda message: feedback.put(message.feedback),
+        )
+        assert wait_until(accepted.done, timeout=timedelta(seconds=5))
+        goal = accepted.result()
+        assert goal.accepted is True
+        assert feedback.get(timeout=5) == Query.Feedback(feedback="Goal claimed")
+        active_outcome = goal.get_result_async()
+        if cancel_queued:
+            queued_acceptance = query_client.send_goal_async(Query.Goal())
+            assert wait_until(queued_acceptance.done)
+            goal = queued_acceptance.result()
+            assert goal.accepted is True
+        cancelled = goal.cancel_goal_async()
+        assert wait_until(cancelled.done, timeout=timedelta(seconds=5))
+        assert [item.goal_id for item in cancelled.result().goals_canceling] == [
+            goal.goal_id
+        ]
+        outcome = goal.get_result_async() if cancel_queued else active_outcome
+        assert wait_until(outcome.done, timeout=timedelta(seconds=5))
+        assert outcome.result().status == GoalStatus.STATUS_CANCELED
+        assert outcome.result().result == Query.Result(text_result="Canceled")
+        assert active_outcome.done() is not cancel_queued
+
+
+def test_ros_shutdown_returns_results_to_active_and_queued_clients(
+    *,
+    node: Node,
+    query_client: ActionClient,
+) -> None:
+    """
+    Deliver both aborted goals before removing the action server.
+    """
+    process = StatechartRoboKudo(
+        node=node,
+        analysis_engine=EngineAnsweringQueries(
+            camera=CameraDeliveringFramesOfTheTest(),
+            annotator=AnnotatorRecordingItsCAS(),
+        ),
+        include_gui=False,
+        tick_rate=30,
+        world_discovery_timeout=0,
+    )
+    with ExitStack() as cleanup:
+        cleanup.callback(process.close)
+        process.start()
+        assert query_client.wait_for_server(timeout_sec=3)
+        worker = cleanup.enter_context(ThreadPoolExecutor(max_workers=1))
+        running = worker.submit(process.run)
+        cleanup.callback(process.request_stop)
+
+        claimed: Queue[Query.Feedback] = Queue()
+        first_acceptance = query_client.send_goal_async(
+            Query.Goal(),
+            feedback_callback=lambda message: claimed.put(message.feedback),
+        )
+        assert wait_until(first_acceptance.done)
+        first_goal = first_acceptance.result()
+        assert first_goal.accepted is True
+        assert claimed.get(timeout=5) == Query.Feedback(feedback="Goal claimed")
+        second_acceptance = query_client.send_goal_async(Query.Goal())
+        assert wait_until(second_acceptance.done)
+        second_goal = second_acceptance.result()
+        assert second_goal.accepted is True
+        outcomes = [goal.get_result_async() for goal in (first_goal, second_goal)]
+
+        process.request_stop()
+        assert running.result(timeout=5) is None
+        process.close()
+
+        for outcome in outcomes:
+            assert wait_until(outcome.done)
+            assert outcome.result().status == GoalStatus.STATUS_ABORTED
+            assert outcome.result().result == Query.Result(text_result="Aborted")

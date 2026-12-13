@@ -42,10 +42,10 @@ from typing_extensions import TYPE_CHECKING, Any
 
 from robokudo.annotators.core import BaseAnnotator
 from robokudo.annotators.exceptions import QueryServerNotStarted
-from robokudo.cas import CASViews
+from robokudo.cas import CAS, CASViews
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
-from robokudo.defs import LOGGING_IDENTIFIER_QUERY, PACKAGE_NAME
+from robokudo.defs import LOGGING_IDENTIFIER_QUERY
 from robokudo.identifier import BBIdentifier
 from robokudo.types.annotation import (
     BoundingBox3DAnnotation,
@@ -246,27 +246,37 @@ class QueryReply(BaseAnnotator):
         :return: SUCCESS after generating response
         """
         logger.debug(f"{self.__class__.__name__}.update()")
-        result = Query.Result()
-        od = ObjectDesignator()
-
-        pose_stamped = PoseStamped()
-
-        # Explicitly cast to float
-        pose_stamped.pose.position.x = float(1)
-        pose_stamped.pose.position.y = float(2)
-        pose_stamped.pose.position.z = float(3)
-
-        pose_stamped.pose.orientation.x = float(0)
-        pose_stamped.pose.orientation.y = float(0)
-        pose_stamped.pose.orientation.z = float(0)
-        pose_stamped.pose.orientation.w = float(1)
-
-        od.pose.append(pose_stamped)
-        result.res = [od]
+        result = build_example_reply()
 
         QueryHandler.send_answer(result=result)
 
         return Status.SUCCESS
+
+
+# %% Example query reply
+
+
+def build_example_reply() -> Query.Result:
+    """Create the example response with a single object pose."""
+    result = Query.Result()
+    od = ObjectDesignator()
+
+    pose_stamped = PoseStamped()
+
+    # Explicitly cast to float
+    pose_stamped.pose.position.x = float(1)
+    pose_stamped.pose.position.y = float(2)
+    pose_stamped.pose.position.z = float(3)
+
+    pose_stamped.pose.orientation.x = float(0)
+    pose_stamped.pose.orientation.y = float(0)
+    pose_stamped.pose.orientation.z = float(0)
+    pose_stamped.pose.orientation.w = float(1)
+
+    od.pose.append(pose_stamped)
+    result.res = [od]
+
+    return result
 
 
 # %% GenerateQueryResult parameters
@@ -297,14 +307,13 @@ class GenerateQueryResultDescriptor(AnnotatorDescriptor[GenerateQueryResultParam
 
 
 @dataclass(kw_only=True, eq=False)
-class GenerateQueryResult(BaseAnnotator[GenerateQueryResultDescriptor]):
-    """
-    This class reads in the annotations done by the previous Annotators and generates
-    Object Designators from them.
+class QueryResultConversion:
+    """Convert CAS annotations to ROS object designators for a query result."""
 
-    These will be placed into the Blackboard so that a running Query Action Server can
-    pick the information up and send it as a query reply.
-    """
+    descriptor: GenerateQueryResultDescriptor = field(
+        default_factory=GenerateQueryResultDescriptor, repr=False
+    )
+    """Result filtering policy."""
 
     color_converter: SemanticColor2ODConverter = field(init=False, repr=False)
     """Converts semantic colors into query result properties."""
@@ -353,9 +362,7 @@ class GenerateQueryResult(BaseAnnotator[GenerateQueryResultDescriptor]):
     """Matches object hypotheses against the active query."""
 
     def __post_init__(self) -> None:
-        """Initialize annotator resources after :meth:`robokudo.annotators.core.BaseAnnotator.__post_init__`."""
-        self.rk_logger = logging.getLogger(PACKAGE_NAME)
-
+        """Initialize converters and the configured query matcher."""
         self.color_converter = SemanticColor2ODConverter()
         self.class_converter = Classification2ODConverter()
         self.position_converter = Position2ODConverter()
@@ -388,25 +395,8 @@ class GenerateQueryResult(BaseAnnotator[GenerateQueryResultDescriptor]):
 
         super().__post_init__()
 
-    def update(self) -> Status:
-        """
-        Generate query result from current CAS annotations.
-
-        For each ObjectHypothesis in CAS:
-        * Creates ObjectDesignator
-        * Adds color information if available
-        * Adds classification if available
-        * Adds pose information if available
-        * Packages into query result
-
-        :return: SUCCESS after generating result
-        """
-        if QueryHandler.preempt_requested():
-            QueryHandler.acknowledge_preempt_request()
-            logger.warning("Acknowledge preempt")
-            return Status.FAILURE
-
-        cas = self.get_cas()
+    def build_result(self, *, cas: CAS) -> Query.Result:
+        """Create a result from the hypotheses matching the query, if present."""
         annotations = cas.annotations
         object_hypotheses_count = 0
         skipped_object_hypotheses_count = 0
@@ -457,13 +447,36 @@ class GenerateQueryResult(BaseAnnotator[GenerateQueryResultDescriptor]):
             object_hypotheses_count += 1
 
         result.res = query_result
-        QueryHandler.send_answer(result=result)
-
-        self.feedback_message = (
-            f"Send result for {object_hypotheses_count} object hypotheses "
-            f"({skipped_object_hypotheses_count} filtered by query)"
+        logger.info(
+            "Built query result for %d hypotheses (%d filtered by query).",
+            object_hypotheses_count,
+            skipped_object_hypotheses_count,
         )
+        return result
+
+
+# %% Behavior-tree query result
+
+
+@dataclass(kw_only=True, eq=False)
+class GenerateQueryResult(
+    QueryResultConversion, BaseAnnotator[GenerateQueryResultDescriptor]
+):
+    """Send the prepared query result through the behavior-tree query handler."""
+
+    def update(self) -> Status:
+        """Acknowledge preemption or send the result of the current frame."""
+        if QueryHandler.preempt_requested():
+            QueryHandler.acknowledge_preempt_request()
+            logger.warning("Acknowledge preempt")
+            return Status.FAILURE
+        result = self.build_result(cas=self.get_cas())
+        QueryHandler.send_answer(result=result)
+        self.feedback_message = f"Sent result for {len(result.res)} object hypotheses."
         return Status.SUCCESS
+
+
+# %% Behavior-tree ROS action server
 
 
 class QueryActionServer(Node):

@@ -100,12 +100,13 @@ class WorldDescriptorBootstrapDescriptor(
 
 
 @dataclass(kw_only=True, eq=False)
-class WorldDescriptorBootstrapAnnotator(
-    BaseAnnotator[WorldDescriptorBootstrapDescriptor]
-):
-    """
-    Augment the current shared world with descriptor-defined entities.
-    """
+class WorldDescriptorAugmentation:
+    """Track and replace the entities merged from a configured descriptor."""
+
+    descriptor: WorldDescriptorBootstrapDescriptor = field(
+        default_factory=WorldDescriptorBootstrapDescriptor, repr=False
+    )
+    """World descriptor selection and reload policy."""
 
     _last_augmented_world_id: int | None = field(default=None, init=False, repr=False)
     """Identity of the world most recently augmented with descriptor entities."""
@@ -237,21 +238,37 @@ class WorldDescriptorBootstrapAnnotator(
 
         self._last_augmented_world_id = runtime_world_id
 
-    def update(self) -> Status:
+    def process_world(self) -> bool:
         """
         Load descriptor world and merge it into the current world.
         """
-        start_timer = default_timer()
         runtime_world_id = id(self.world)
         if (
             self._last_augmented_world_id == runtime_world_id
             and not self.descriptor.parameters.reload_on_update
         ):
-            return Status.SUCCESS
+            return True
 
         descriptor = load_world_descriptor(self)
         self.augment_world(world_descriptor=descriptor)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
+        return True
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class WorldDescriptorBootstrapAnnotator(
+    WorldDescriptorAugmentation, BaseAnnotator[WorldDescriptorBootstrapDescriptor]
+):
+    """Augment the perception world from the configured descriptor."""
+
+    def update(self) -> Status:
+        """Apply world augmentation through the behavior-tree lifecycle."""
+        start_timer = default_timer()
+        self.process_world()
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
         return Status.SUCCESS

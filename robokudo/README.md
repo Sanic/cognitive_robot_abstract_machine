@@ -68,6 +68,21 @@ The preview shows the reconstructed color point cloud and the cropped cloud with
 its image overlay. The desktop windows open before the first frame arrives.
 Add `_headless _once` for one headless pass.
 
+To run tabletop perception on demand, start the query demo and send a goal
+while the camera is publishing or the bag is playing.
+
+```bash
+python -m robokudo.scripts.statechart_main _ae statechart_query_demo _headless
+```
+
+```bash
+ros2 action send_goal /robokudo/query robokudo_msgs/action/Query '{}' --feedback
+```
+
+In continuous mode the demo waits for the next goal after each pass. The query
+demo uses the same ROS action name as the behavior-tree query engines, so run
+one query server under that name at a time.
+
 ### Optional requirements
 
 Annotators built on large machine learning libraries need extra packages that a plain `robokudo` install leaves out,

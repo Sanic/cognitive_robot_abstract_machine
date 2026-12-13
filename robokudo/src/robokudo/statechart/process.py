@@ -26,9 +26,11 @@ from typing_extensions import TYPE_CHECKING
 
 from robokudo.defs import PACKAGE_NAME
 from robokudo.statechart.exceptions import (
+    MultipleStatechartQueryQueues,
     StatechartProcessAlreadyStarted,
     StatechartProcessRunUnavailable,
 )
+from robokudo.statechart.query_action_server import StatechartQueryActionServer
 from robokudo.statechart.runner import compile_perception_engine
 from robokudo.statechart.visualization import PerceptionVisualizationContext
 from robokudo.vis.statechart_viewers import RosImageOutputs, StatechartViewers
@@ -213,6 +215,18 @@ class StatechartRoboKudo:
                 viewers=viewers, world_visualization=world_visualization
             )
             engine = self.analysis_engine.build(world=world)
+            query_queues = {
+                id(annotator.queries): annotator.queries
+                for annotator in engine.query_annotators
+            }
+            if len(query_queues) > 1:
+                raise MultipleStatechartQueryQueues()
+            if query_queues:
+                (queries,) = query_queues.values()
+                query_server = StatechartQueryActionServer(
+                    node=self.node, queries=queries
+                )
+                cleanup.callback(query_server.close)
             executor = compile_perception_engine(
                 world=world,
                 engine=engine,

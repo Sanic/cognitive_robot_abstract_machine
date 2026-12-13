@@ -17,6 +17,17 @@ import pytest
 import robokudo.annotators.yolo_annotator
 from py_trees.common import Status
 from robokudo.annotators.yolo_annotator import YoloAnnotator, YoloDescriptor
+from robokudo.annotators.statechart.yolo_annotator import (
+    YoloAnnotator as StatechartYoloAnnotator,
+)
+from robokudo.descriptors.camera_configs.config_filereader_playback import (
+    FileReaderCameraConfig,
+)
+from robokudo.io.file_reader_interface import RGBDFileReaderInterface
+from robokudo.statechart.nodes import CameraReaderNode, PerceptionPipeline
+from robokudo.statechart.runner import StatechartEngine, compile_perception_engine
+from robokudo.statechart.visualization import PerceptionVisualizationContext
+from semantic_digital_twin.world import World
 from robokudo.exceptions import DetectionModelNotConfigured
 from robokudo.types.annotation import Classification
 from robokudo.types.scene import HumanHypothesis, ObjectHypothesis
@@ -26,6 +37,7 @@ from ultralytics.utils.plotting import colors
 
 import robokudo
 
+from ..test_statechart._annotator_mimics import tick_until
 from ._black_wall_scene import BlackWallScene
 from ._yolo_mock import (
     MockDetection,
@@ -555,3 +567,55 @@ def test_existing_hypotheses_are_left_alone_unless_enabled(model_loader, scene):
 
     assert len(_hypotheses(annotator)) == 2
     assert existing.annotations == []
+
+
+# %% Native execution
+
+
+def test_native_yolo_reuses_one_model_across_recorded_passes(
+    *, model_loader: MockModelLoader, scene: CupScene, cup_on_counter_directory: Path
+) -> None:
+    """
+    Consecutive statechart runs detect the cup using the same model instance.
+    """
+    world = World()
+    camera = RGBDFileReaderInterface(
+        camera_configuration=FileReaderCameraConfig(
+            target_directory=str(cup_on_counter_directory)
+        )
+    )
+    descriptor = scene.descriptor()
+    annotator = StatechartYoloAnnotator(descriptor=descriptor)
+    configuration = camera.camera_configuration
+    pipeline = PerceptionPipeline(
+        camera_name=configuration.registry_name, nodes=[CameraReaderNode(), annotator]
+    )
+    visualization = PerceptionVisualizationContext()
+    executor = compile_perception_engine(
+        world=world,
+        engine=StatechartEngine(
+            pipeline=pipeline, cameras={configuration.registry_name: camera}
+        ),
+        visualization=visualization,
+    )
+
+    def second_pass_published() -> bool:
+        """
+        Observe the second completed camera frame.
+        """
+        return any(snapshot.run_number == 2 for snapshot in visualization.snapshots)
+
+    try:
+        tick_until(statechart_executor=executor, condition=second_pass_published)
+        (hypothesis,) = pipeline.cas.filter_annotations_by_type(
+            type_to_include=ObjectHypothesis
+        )
+        assert (
+            _classification(hypothesis).classname
+            == scene.class_names[scene.cup_class_id]
+        )
+        assert model_loader.loaded_model_locations == [
+            descriptor.parameters.model_location(annotator_name=annotator.name)
+        ]
+    finally:
+        executor.finish_run()

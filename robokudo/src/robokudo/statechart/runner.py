@@ -18,6 +18,10 @@ from cramph.statechart import Statechart
 from krrood.symbolic_math.symbolic_math import logic_or
 from typing_extensions import TYPE_CHECKING
 
+from robokudo.annotators.statechart.query import (
+    QueryAnnotator,
+    QueryCancellationMonitor,
+)
 from robokudo.statechart.nodes import AnnotatorNode, PerceptionPipeline
 from robokudo.statechart.perception_context import PerceptionContext
 from robokudo.statechart.visualization import PerceptionVisualizationContext
@@ -48,6 +52,17 @@ class StatechartEngine:
     """
     Cameras exposed under the names used by pipelines.
     """
+
+    @property
+    def query_annotators(self) -> list[QueryAnnotator]:
+        """
+        Find the entry gates that receive requests from the host.
+        """
+        return [
+            node
+            for node in self.pipeline.descendants
+            if isinstance(node, QueryAnnotator)
+        ]
 
 
 @dataclass(kw_only=True)
@@ -220,6 +235,15 @@ def compile_perception_engine(
             )
         )
     statechart.add_node(node=pipeline)
+    for query_annotator in engine.query_annotators:
+        query_pipeline = query_annotator.find_perception_pipeline()
+        cancellation = QueryCancellationMonitor(
+            queries=query_annotator.queries, pipeline=query_pipeline
+        )
+        statechart.add_node(node=cancellation)
+        query_pipeline.interrupt_condition = logic_or(
+            query_pipeline.interrupt_condition, cancellation.observes_true
+        )
     executor = StatechartExecutor(
         context=context,
         extensions=[

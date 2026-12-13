@@ -68,14 +68,25 @@ class CASCheckFunction(BaseAnnotator):
         :return: SUCCESS if condition is True, FAILURE if False
         :raises CASCheckFailed: If raise_with_str is set and condition is False
         """
-        cas = self.get_cas()
-        if self.function(cas):
-            return Status.SUCCESS
-        else:
-            if self.raise_with_str != "":
-                raise CASCheckFailed(reason=self.raise_with_str)
-            else:
-                return Status.FAILURE
+        passed = check_cas(
+            cas=self.get_cas(),
+            predicate=self.function,
+            failure_message=self.raise_with_str,
+        )
+        return Status.SUCCESS if passed else Status.FAILURE
+
+
+def check_cas(
+    *, cas: CAS, predicate: Callable[[CAS], bool], failure_message: str
+) -> bool:
+    """
+    Evaluate the predicate and report an explicitly configured check failure.
+    """
+    if predicate(cas):
+        return True
+    if failure_message:
+        raise CASCheckFailed(reason=failure_message)
+    return False
 
 
 def any_of_type_present(annotation_type: type, cas: CAS) -> bool:
