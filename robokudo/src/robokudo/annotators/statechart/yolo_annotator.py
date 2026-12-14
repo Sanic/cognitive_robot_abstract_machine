@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.yolo_annotator import YoloDetectionModel
-from robokudo.annotators.statechart.model import ModelAnnotatorNode
+from robokudo.statechart.nodes import ThreadedAnnotatorNode
 
 if TYPE_CHECKING:
     from robokudo.cas import CAS
@@ -20,10 +20,17 @@ if TYPE_CHECKING:
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
-class YoloAnnotator(YoloDetectionModel, ModelAnnotatorNode):
+class YoloAnnotator(YoloDetectionModel, ThreadedAnnotatorNode):
     """
     Detect and classify objects in a camera frame using the configured YOLO model.
     """
+
+    def set_up(self) -> None:
+        """
+        Prepare the model at :meth:`ThreadedAnnotatorNode.set_up`.
+        """
+        super().set_up()
+        self.prepare_model()
 
     def annotate(self, *, cas: CAS) -> bool:
         return self.annotate_detections(cas=cas)

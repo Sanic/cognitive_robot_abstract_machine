@@ -13,7 +13,7 @@ from typing_extensions import TYPE_CHECKING
 from robokudo.annotators.open_vocabulary_object_detection_annotator import (
     OpenVocabularyDetectionModel,
 )
-from robokudo.annotators.statechart.model import ModelAnnotatorNode
+from robokudo.statechart.nodes import ThreadedAnnotatorNode
 
 if TYPE_CHECKING:
     from robokudo.cas import CAS
@@ -23,11 +23,18 @@ if TYPE_CHECKING:
 
 @dataclass(eq=False, repr=False, kw_only=True)
 class OpenVocabularyObjectDetectionAnnotator(
-    OpenVocabularyDetectionModel, ModelAnnotatorNode
+    OpenVocabularyDetectionModel, ThreadedAnnotatorNode
 ):
     """
     Detect text-specified classes and refine their image regions.
     """
+
+    def set_up(self) -> None:
+        """
+        Prepare the model at :meth:`ThreadedAnnotatorNode.set_up`.
+        """
+        super().set_up()
+        self.prepare_model()
 
     def annotate(self, *, cas: CAS) -> bool:
         return self.annotate_text_detections(cas=cas)

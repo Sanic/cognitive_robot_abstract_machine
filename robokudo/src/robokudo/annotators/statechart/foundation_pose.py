@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.foundation_pose import FoundationPoseInference
-from robokudo.annotators.statechart.model import ModelAnnotatorNode
+from robokudo.statechart.nodes import ThreadedAnnotatorNode
 
 if TYPE_CHECKING:
     from robokudo.cas import CAS
@@ -20,10 +20,17 @@ if TYPE_CHECKING:
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
-class FoundationPoseAnnotator(FoundationPoseInference, ModelAnnotatorNode):
+class FoundationPoseAnnotator(FoundationPoseInference, ThreadedAnnotatorNode):
     """
     Estimate and track object mesh poses across camera frames.
     """
+
+    def set_up(self) -> None:
+        """
+        Prepare the model at :meth:`ThreadedAnnotatorNode.set_up`.
+        """
+        super().set_up()
+        self.prepare_model()
 
     def annotate(self, *, cas: CAS) -> bool:
         return self.estimate_object_poses(cas=cas)
