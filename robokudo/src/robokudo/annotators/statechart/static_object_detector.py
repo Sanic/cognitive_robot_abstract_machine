@@ -35,4 +35,4 @@ class StaticObjectDetectorAnnotator(StaticObjectDetection, ThreadedAnnotatorNode
         return self.context.world
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.detect_known_objects(cas=cas)

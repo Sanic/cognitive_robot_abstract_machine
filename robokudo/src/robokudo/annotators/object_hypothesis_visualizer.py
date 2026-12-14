@@ -152,7 +152,7 @@ class ObjectHypothesisDrawing:
         # Draw the text on the image
         cv2.putText(image, text, (text_x, text_y), font, font_scale, color, thickness)
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def draw_object_hypotheses(self, *, cas: CAS) -> bool:
         """Show perceived object hypotheses and their geometry."""
 
         visualization_img = cas.get_copy(view_name=CASViews.COLOR_IMAGE)
@@ -267,9 +267,9 @@ class ObjectHypothesisVisualizer(
 
     @catch_and_raise_to_blackboard
     def update(self) -> Status:
-        """Process the current frame through the behavior-tree lifecycle."""
+        """Visualize the CAS object hypotheses."""
         start_timer = default_timer()
-        succeeded = self.process_frame(cas=self.get_cas())
+        succeeded = self.draw_object_hypotheses(cas=self.get_cas())
         self.feedback_message = (
             f"Processing took {(default_timer() - start_timer):.4f}s"
         )

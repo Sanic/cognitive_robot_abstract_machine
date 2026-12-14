@@ -53,7 +53,7 @@ class SIFTAnnotator(ThreadedAnnotator):
     @catch_and_raise_to_blackboard
     def compute(self) -> Status:
         """
-        Complete the current frame at :meth:`ThreadedAnnotator.compute`.
+        Use the CAS color image at :meth:`ThreadedAnnotator.compute`.
         """
         succeeded = ObjectImageFeatures(
             feature_extractor=self._feature_extractor

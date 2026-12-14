@@ -301,7 +301,7 @@ class ImageColorSegmentation:
         )
         return cv2.bitwise_or(low, high)
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def extract_image_clusters(self, *, cas: CAS) -> bool:
         """Extract object hypotheses using color thresholds and depth."""
         resized_color = self._prepare_images(cas=cas)
         self.hue_saturation_value_image = cv2.cvtColor(
@@ -554,9 +554,9 @@ class ImageClusterExtractor(
 
     @catch_and_raise_to_blackboard
     def update(self) -> Status:
-        """Process the current frame through the behavior-tree lifecycle."""
+        """Extract object hypotheses from the CAS color and depth images."""
         start_timer = default_timer()
-        succeeded = self.process_frame(cas=self.get_cas())
+        succeeded = self.extract_image_clusters(cas=self.get_cas())
         self.feedback_message = (
             f"Processing took {(default_timer() - start_timer):.4f}s"
         )

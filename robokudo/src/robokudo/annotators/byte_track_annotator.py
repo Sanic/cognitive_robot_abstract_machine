@@ -77,9 +77,9 @@ class ByteTrackTracking:
             sv.TraceAnnotator(color_lookup=sv.ColorLookup.TRACK),
         ]
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def update_tracks(self, *, cas: CAS) -> bool:
         """
-        Track the active frame, resetting when recorded time moves backward.
+        Update tracks from CAS detections and reset when recorded time moves backward.
         """
         observation = cas.require_camera_observation()
 
@@ -213,7 +213,7 @@ class ByteTrackTracking:
 @dataclass(kw_only=True, eq=False)
 class ByteTrackAnnotator(ByteTrackTracking, BaseAnnotator):
     """
-    Track detections in the behavior tree's current frame.
+    Track detections in the behavior tree's CAS.
     """
 
     def update(self) -> Status:
@@ -221,5 +221,5 @@ class ByteTrackAnnotator(ByteTrackTracking, BaseAnnotator):
         Track detections at :meth:`BaseAnnotator.update`.
         """
         return (
-            Status.SUCCESS if self.process_frame(cas=self.get_cas()) else Status.FAILURE
+            Status.SUCCESS if self.update_tracks(cas=self.get_cas()) else Status.FAILURE
         )

@@ -465,7 +465,7 @@ class GenerateQueryResult(
     """Send the prepared query result through the behavior-tree query handler."""
 
     def update(self) -> Status:
-        """Acknowledge preemption or send the result of the current frame."""
+        """Acknowledge preemption or send a result built from the CAS annotations."""
         if QueryHandler.preempt_requested():
             QueryHandler.acknowledge_preempt_request()
             logger.warning("Acknowledge preempt")

@@ -1,5 +1,5 @@
 """
-Find and visualize the centroids of the frame's hypotheses.
+Find and visualize the centroids of the CAS hypotheses.
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ if TYPE_CHECKING:
 @dataclass(eq=False, repr=False, kw_only=True)
 class ClusterPositionAnnotator(ClusterCentroidEstimation, AnnotatorNode):
     """
-    Find and visualize the centroids of the frame's hypotheses.
+    Find and visualize the centroids of the CAS hypotheses.
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.estimate_centroids(cas=cas)

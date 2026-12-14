@@ -16,7 +16,7 @@ from typing_extensions import TYPE_CHECKING
 from robokudo.annotators.file_writer import (
     FileWriterParameters,
     recorded_frame_path,
-    write_sensor_frame,
+    write_rgbd_recording,
 )
 from robokudo.statechart.nodes import AnnotatorNode
 
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 @dataclass(eq=False, repr=False, kw_only=True)
 class FileWriter(AnnotatorNode):
     """
-    Write images and camera metadata for the active run.
+    Export the CAS images and camera metadata for RGB-D playback.
     """
 
     parameters: FileWriterParameters = field(
@@ -46,7 +46,7 @@ class FileWriter(AnnotatorNode):
                 "Frame output directory %s does not exist.", directory
             )
             return False
-        write_sensor_frame(
+        write_rgbd_recording(
             cas=cas,
             frame_path=partial(
                 recorded_frame_path,

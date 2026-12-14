@@ -26,4 +26,4 @@ class ObjectHypothesisVisualizer(ObjectHypothesisDrawing, AnnotatorNode):
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.draw_object_hypotheses(cas=cas)

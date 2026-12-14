@@ -1,5 +1,5 @@
 """
-Run an engine-supplied callback on a perception frame.
+Run an analysis engine callback with access to the pipeline's CAS.
 """
 
 from __future__ import annotations

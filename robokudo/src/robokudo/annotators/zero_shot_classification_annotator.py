@@ -226,8 +226,8 @@ class ZeroShotClassification(ABC):
         self.get_annotator_output_struct().set_image(img=visualization_img)
         return True
 
-    def process_frame(self, *, cas: CAS) -> bool:
-        """Select the configured image or object analysis scope for this frame."""
+    def classify_image_content(self, *, cas: CAS) -> bool:
+        """Classify the CAS image or its object regions according to the analysis scope."""
         analysis_scope = self.descriptor.parameters.analysis_scope
         color_image = cas.get(view_name=CASViews.COLOR_IMAGE).copy()
         if analysis_scope == CASViews.COLOR_IMAGE:
@@ -251,9 +251,9 @@ class ZeroShotClassificationAnnotator(
     """Apply a zero-shot classifier through the behavior-tree lifecycle."""
 
     def compute(self) -> Status:
-        """Classify the current frame at :meth:`ThreadedAnnotator.compute`."""
+        """Classify data from the CAS at :meth:`ThreadedAnnotator.compute`."""
         start_time = time.perf_counter()
-        succeeded = self.process_frame(cas=self.get_cas())
+        succeeded = self.classify_image_content(cas=self.get_cas())
         self.feedback_message = (
             f"Processing took {time.perf_counter() - start_time:.2f}s"
         )

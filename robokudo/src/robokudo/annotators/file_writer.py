@@ -156,7 +156,9 @@ class FileWriter(BaseAnnotator[FileWriterDescriptor]):
             )
             return Status.FAILURE
 
-        write_sensor_frame(cas=self.get_cas(), frame_path=self.generate_full_file_path_)
+        write_rgbd_recording(
+            cas=self.get_cas(), frame_path=self.generate_full_file_path_
+        )
 
         end_timer = default_timer()
         self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
@@ -180,8 +182,8 @@ def recorded_frame_path(
     )
 
 
-def write_sensor_frame(*, cas: CAS, frame_path: Callable[..., str]) -> None:
-    """Write the images and camera observation in the RGB-D playback format."""
+def write_rgbd_recording(*, cas: CAS, frame_path: Callable[..., str]) -> None:
+    """Export the CAS images and camera observation in the RGB-D playback format."""
     color = cas.get(view_name=CASViews.COLOR_IMAGE)
     depth = cas.get(view_name=CASViews.DEPTH_IMAGE)
     observation = cas.require_camera_observation()

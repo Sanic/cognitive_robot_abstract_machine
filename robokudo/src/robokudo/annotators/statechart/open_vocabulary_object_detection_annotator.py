@@ -30,4 +30,4 @@ class OpenVocabularyObjectDetectionAnnotator(
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.annotate_text_detections(cas=cas)

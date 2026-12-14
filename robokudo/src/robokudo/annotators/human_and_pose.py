@@ -291,7 +291,7 @@ class HumanPoseModel:
             verbose=False,
         )[0]
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def annotate_human_poses(self, *, cas: CAS) -> bool:
         """Detect humans and annotate their keypoints using the configured pose model."""
         parameters = self.descriptor.parameters
         depth_frame = (
@@ -480,7 +480,7 @@ class HumanPoseModel:
 
 @dataclass(kw_only=True, eq=False)
 class HumanAndPoseAnnotator(HumanPoseModel, ThreadedAnnotator[HumanAndPoseDescriptor]):
-    """Run the HumanPoseModel on the behavior tree's current frame."""
+    """Run the HumanPoseModel on the image in the behavior tree's CAS."""
 
     def setup(self, **kwargs: Any) -> bool:
         """Load models at :meth:`ThreadedAnnotator.setup`."""
@@ -489,7 +489,9 @@ class HumanAndPoseAnnotator(HumanPoseModel, ThreadedAnnotator[HumanAndPoseDescri
 
     @record_time
     def compute(self) -> Status:
-        """Process the current frame at :meth:`ThreadedAnnotator.compute`."""
+        """Record detections in the CAS at :meth:`ThreadedAnnotator.compute`."""
         return (
-            Status.SUCCESS if self.process_frame(cas=self.get_cas()) else Status.FAILURE
+            Status.SUCCESS
+            if self.annotate_human_poses(cas=self.get_cas())
+            else Status.FAILURE
         )

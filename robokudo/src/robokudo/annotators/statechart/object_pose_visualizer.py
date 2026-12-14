@@ -1,5 +1,5 @@
 """
-Draw poses already annotated on the frame's hypotheses.
+Draw poses already annotated on the CAS hypotheses.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 @dataclass(eq=False, repr=False, kw_only=True)
 class ObjectPoseVisualizer(AnnotatorNode):
     """
-    Draw poses already annotated on the frame's hypotheses.
+    Draw poses already annotated on the CAS hypotheses.
     """
 
     def annotate(self, *, cas: CAS) -> bool:

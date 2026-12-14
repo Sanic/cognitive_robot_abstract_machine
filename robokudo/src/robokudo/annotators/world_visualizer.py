@@ -76,7 +76,7 @@ class WorldVisualizer(
 
     @robokudo.utils.error_handling.catch_and_raise_to_blackboard
     def compute(self) -> py_trees.common.Status:
-        """Complete the current frame at :meth:`ThreadedAnnotator.compute`."""
+        """Draw the world over the CAS image at :meth:`ThreadedAnnotator.compute`."""
         start_timer = default_timer()
         succeeded = WorldBoundsVisualization(
             parameters=self.descriptor.parameters, world=self.world

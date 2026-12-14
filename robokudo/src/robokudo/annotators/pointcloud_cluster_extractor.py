@@ -494,7 +494,7 @@ class NaivePointCloudClustering:
     )
     """Effective configuration shared by the two execution backends."""
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def extract_point_cloud_clusters(self, *, cas: CAS) -> bool:
         """Cluster the whole point cloud and record the projected object regions."""
         cloud = cas.get(view_name=CASViews.CLOUD)
         color_to_depth_ratio = cas.color_to_depth_ratio
@@ -614,9 +614,9 @@ class NaivePointCloudClusterExtractor(
 
     @catch_and_raise_to_blackboard
     def compute(self) -> Status:
-        """Process the current frame through the behavior-tree lifecycle."""
+        """Extract object hypotheses from the CAS point cloud."""
         start_timer = default_timer()
-        succeeded = self.process_frame(cas=self.get_cas())
+        succeeded = self.extract_point_cloud_clusters(cas=self.get_cas())
         self.feedback_message = (
             f"Processing took {(default_timer() - start_timer):.4f}s"
         )

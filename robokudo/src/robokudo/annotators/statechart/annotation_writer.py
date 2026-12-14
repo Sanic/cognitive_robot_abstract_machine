@@ -1,5 +1,5 @@
 """
-Store or publish annotations from an active perception frame.
+Store or publish annotations from the current CAS.
 """
 
 from __future__ import annotations

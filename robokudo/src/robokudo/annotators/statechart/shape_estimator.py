@@ -1,5 +1,5 @@
 """
-Fit geometric shapes to the frame's object hypotheses.
+Fit geometric shapes to the object hypotheses in the CAS.
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ if TYPE_CHECKING:
 @dataclass(eq=False, repr=False, kw_only=True)
 class ShapeEstimatorAnnotator(ObjectShapeEstimation, ThreadedAnnotatorNode):
     """
-    Fit geometric shapes to the frame's object hypotheses.
+    Fit geometric shapes to the object hypotheses in the CAS.
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.fit_shapes(cas=cas)

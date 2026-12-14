@@ -181,7 +181,7 @@ def write_annotation_file(
     parameters: AnnotationStorageWriterParameters,
     counter: int,
 ) -> int:
-    """Save the frame's annotations and return its sequential file number."""
+    """Save the CAS annotations and return their sequential file number."""
     data = encode_annotation_message(cas=cas).data
     directory = os.path.join(parameters.basic_path, annotator_name)
     next_file_number = counter + 1

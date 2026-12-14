@@ -92,7 +92,7 @@ class ClusterColorHistograms:
     )
     """Effective configuration shared by the two execution backends."""
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def annotate_color_histograms(self, *, cas: CAS) -> bool:
         """Calculate hue and saturation histograms for object regions."""
 
         cloud = cas.get(view_name=CASViews.CLOUD)
@@ -228,9 +228,9 @@ class ClusterColorHistogramAnnotator(
     """Calculate hue and saturation histograms for object regions."""
 
     def update(self) -> Status:
-        """Process the current frame through the behavior-tree lifecycle."""
+        """Record color histograms for the CAS hypotheses."""
         start_timer = default_timer()
-        succeeded = self.process_frame(cas=self.get_cas())
+        succeeded = self.annotate_color_histograms(cas=self.get_cas())
         self.feedback_message = (
             f"Processing took {(default_timer() - start_timer):.4f}s"
         )

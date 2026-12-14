@@ -249,7 +249,7 @@ class YoloDetectionModel:
         with open(class_names_file, "r", encoding="utf-8") as file:
             return {int(class_id): name for class_id, name in json.load(file).items()}
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def annotate_detections(self, *, cas: CAS) -> bool:
         """Detect and classify objects in a camera frame using the configured YOLO model."""
         parameters = self.descriptor.parameters
         if parameters.global_with_depth:
@@ -534,7 +534,7 @@ class YoloDetectionModel:
 
 @dataclass(kw_only=True, eq=False)
 class YoloAnnotator(YoloDetectionModel, ThreadedAnnotator[YoloDescriptor]):
-    """Run the YoloDetectionModel on the behavior tree's current frame."""
+    """Run the YoloDetectionModel on the image in the behavior tree's CAS."""
 
     def setup(self, **kwargs: Any) -> bool:
         """Load models at :meth:`ThreadedAnnotator.setup`."""
@@ -543,7 +543,9 @@ class YoloAnnotator(YoloDetectionModel, ThreadedAnnotator[YoloDescriptor]):
 
     @timer_decorator
     def compute(self) -> Status:
-        """Process the current frame at :meth:`ThreadedAnnotator.compute`."""
+        """Record detections in the CAS at :meth:`ThreadedAnnotator.compute`."""
         return (
-            Status.SUCCESS if self.process_frame(cas=self.get_cas()) else Status.FAILURE
+            Status.SUCCESS
+            if self.annotate_detections(cas=self.get_cas())
+            else Status.FAILURE
         )

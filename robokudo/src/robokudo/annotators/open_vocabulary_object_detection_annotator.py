@@ -190,7 +190,7 @@ class OpenVocabularyDetectionModel:
                 self.descriptor.parameters.segment_anything_model_path
             )
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def annotate_text_detections(self, *, cas: CAS) -> bool:
         """Detect text-specified classes and refine their image regions."""
         image = cas.get(view_name=CASViews.COLOR_IMAGE)
         object_hypotheses = self.detect_objects(image=image)
@@ -351,7 +351,7 @@ class OpenVocabularyObjectDetectionAnnotator(
     OpenVocabularyDetectionModel,
     robokudo.annotators.core.ThreadedAnnotator[OpenVocabularyObjectDetectionDescriptor],
 ):
-    """Run the OpenVocabularyDetectionModel on the behavior tree's current frame."""
+    """Run the OpenVocabularyDetectionModel on the image in the behavior tree's CAS."""
 
     def __post_init__(self) -> None:
         """Load models after :meth:`BaseAnnotator.__post_init__`."""
@@ -360,9 +360,9 @@ class OpenVocabularyObjectDetectionAnnotator(
 
     @catch_and_raise_to_blackboard
     def compute(self) -> py_trees.common.Status:
-        """Process the current frame at :meth:`ThreadedAnnotator.compute`."""
+        """Record detections in the CAS at :meth:`ThreadedAnnotator.compute`."""
         start_timer = default_timer()
-        succeeded = self.process_frame(cas=self.get_cas())
+        succeeded = self.annotate_text_detections(cas=self.get_cas())
         self.feedback_message = f"Processing took {default_timer() - start_timer:.4f}s"
         return (
             py_trees.common.Status.SUCCESS

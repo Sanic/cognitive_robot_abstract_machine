@@ -291,7 +291,7 @@ class AttachQuery(AnnotatorNode):
 
     queries: PerceptionQueries
     """
-    Request whose filters are used for this frame.
+    Request whose goal is attached to the current CAS.
     """
 
     def annotate(self, *, cas: CAS) -> bool:
@@ -399,7 +399,7 @@ class QueryReply(
 @dataclass(eq=False, repr=False, kw_only=True)
 class GenerateQueryResult(QueryResultConversion, AnnotatorNode):
     """
-    Convert the active frame into a response to the claimed request.
+    Build a response to the claimed request from the CAS annotations.
     """
 
     queries: PerceptionQueries

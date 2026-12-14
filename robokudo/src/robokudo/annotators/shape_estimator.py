@@ -210,15 +210,15 @@ class ShapeEstimatorDescriptor(AnnotatorDescriptor[ShapeEstimatorParameters]):
 
 @dataclass(kw_only=True, eq=False)
 class ObjectShapeEstimation:
-    """Fit geometric shapes to the frame's object hypotheses."""
+    """Fit geometric shapes to the object hypotheses in the CAS."""
 
     descriptor: ShapeEstimatorDescriptor = field(
         default_factory=ShapeEstimatorDescriptor, repr=False
     )
     """Effective configuration shared by the two execution backends."""
 
-    def process_frame(self, *, cas: CAS) -> bool:
-        """Fit geometric shapes to the frame's object hypotheses."""
+    def fit_shapes(self, *, cas: CAS) -> bool:
+        """Fit geometric shapes to the object hypotheses in the CAS."""
         object_hypotheses = cas.filter_annotations_by_type(
             type_to_include=ObjectHypothesis
         )
@@ -1061,9 +1061,9 @@ class ObjectShapeEstimation:
 class ShapeEstimatorAnnotator(
     ObjectShapeEstimation, ThreadedAnnotator[ShapeEstimatorDescriptor]
 ):
-    """Fit geometric shapes to the frame's object hypotheses."""
+    """Fit geometric shapes to the object hypotheses in the CAS."""
 
     def compute(self) -> Status:
-        """Process the current frame through the behavior-tree lifecycle."""
-        succeeded = self.process_frame(cas=self.get_cas())
+        """Record fitted shapes for the CAS hypotheses."""
+        succeeded = self.fit_shapes(cas=self.get_cas())
         return Status.SUCCESS if succeeded else Status.FAILURE

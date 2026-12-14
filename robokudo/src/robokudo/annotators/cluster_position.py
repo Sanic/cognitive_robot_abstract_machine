@@ -73,15 +73,15 @@ class ClusterPositionDescriptor(AnnotatorDescriptor[ClusterPositionParameters]):
 
 @dataclass(kw_only=True, eq=False)
 class ClusterCentroidEstimation:
-    """Find and visualize the centroids of the frame's hypotheses."""
+    """Find and visualize the centroids of the CAS hypotheses."""
 
     descriptor: ClusterPositionDescriptor = field(
         default_factory=ClusterPositionDescriptor, repr=False
     )
     """Effective configuration shared by the two execution backends."""
 
-    def process_frame(self, *, cas: CAS) -> bool:
-        """Find and visualize the centroids of the frame's hypotheses."""
+    def estimate_centroids(self, *, cas: CAS) -> bool:
+        """Find and visualize the centroids of the CAS hypotheses."""
 
         cloud = cas.get(view_name=CASViews.CLOUD)
         centroids_to_visualize: list[open3d.geometry.TriangleMesh] = []
@@ -177,12 +177,12 @@ class ClusterCentroidEstimation:
 class ClusterPositionAnnotator(
     ClusterCentroidEstimation, BaseAnnotator[ClusterPositionDescriptor]
 ):
-    """Find and visualize the centroids of the frame's hypotheses."""
+    """Find and visualize the centroids of the CAS hypotheses."""
 
     def update(self) -> Status:
-        """Process the current frame through the behavior-tree lifecycle."""
+        """Record centroids for the CAS hypotheses."""
         start_timer = default_timer()
-        succeeded = self.process_frame(cas=self.get_cas())
+        succeeded = self.estimate_centroids(cas=self.get_cas())
         self.feedback_message = (
             f"Processing took {(default_timer() - start_timer):.4f}s"
         )

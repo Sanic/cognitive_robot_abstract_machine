@@ -26,4 +26,4 @@ class ClusterColorAnnotator(ClusterColorAnalysis, AnnotatorNode):
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.annotate_cluster_colors(cas=cas)

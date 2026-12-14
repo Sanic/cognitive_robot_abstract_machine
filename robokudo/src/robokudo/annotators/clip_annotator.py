@@ -217,7 +217,7 @@ class CLIPImageClassifier:
 class CLIPAnnotator(
     CLIPImageClassifier, ZeroShotClassificationAnnotator[CLIPDescriptor]
 ):
-    """Classify the behavior tree's frame using the configured CLIP model."""
+    """Classify images from the behavior tree's CAS with the configured CLIP model."""
 
     def __post_init__(self) -> None:
         """Prepare the model after :meth:`ZeroShotClassificationAnnotator.__post_init__`."""

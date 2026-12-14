@@ -26,4 +26,4 @@ class ClusterColorHistogramAnnotator(ClusterColorHistograms, ThreadedAnnotatorNo
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.annotate_color_histograms(cas=cas)

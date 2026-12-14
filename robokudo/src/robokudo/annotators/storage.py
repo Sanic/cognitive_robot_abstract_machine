@@ -124,7 +124,7 @@ class StorageWriter(BaseAnnotator[StorageWriterDescriptor]):
         """
         start_timer = default_timer()
 
-        if not store_perception_frame(
+        if not store_cas_with_world_snapshot(
             cas=self.get_cas(), world=self.world, storage=self.storage
         ):
             return Status.FAILURE
@@ -134,11 +134,11 @@ class StorageWriter(BaseAnnotator[StorageWriterDescriptor]):
         return Status.SUCCESS
 
 
-# %% Persisting one pass
+# %% CAS and world storage
 
 
-def store_perception_frame(*, cas: CAS, world: World, storage: Storage) -> bool:
-    """Write the current frame and world snapshot through the standard storage codec."""
+def store_cas_with_world_snapshot(*, cas: CAS, world: World, storage: Storage) -> bool:
+    """Persist the CAS and a snapshot of the world in MongoDB."""
     persist_cas = copy.deepcopy(cas)
 
     flat_cas = storage.generate_dict_from_real_cas(cas=persist_cas)

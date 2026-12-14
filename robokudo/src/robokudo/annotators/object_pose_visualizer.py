@@ -48,7 +48,7 @@ class ObjectPoseVisualizer(BaseAnnotator):
     @catch_and_raise_to_blackboard
     def update(self) -> Status:
         """
-        Draw poses already annotated on the frame's hypotheses.
+        Draw poses already annotated on the CAS hypotheses.
         """
         start_timer = default_timer()
         succeeded = visualize_object_poses(
@@ -66,7 +66,7 @@ class ObjectPoseVisualizer(BaseAnnotator):
 
 def visualize_object_poses(*, cas: CAS, output: AnnotatorOutputStruct) -> bool:
     """
-    Draw poses already annotated on the frame's hypotheses.
+    Draw poses already annotated on the CAS hypotheses.
     """
     visualization_img = cas.get_copy(view_name=CASViews.COLOR_IMAGE)
     cloud = cas.get(view_name=CASViews.CLOUD)

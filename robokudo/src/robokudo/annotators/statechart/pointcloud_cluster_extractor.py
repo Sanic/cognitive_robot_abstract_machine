@@ -59,4 +59,4 @@ class NaivePointCloudClusterExtractor(NaivePointCloudClustering, ThreadedAnnotat
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.extract_point_cloud_clusters(cas=cas)

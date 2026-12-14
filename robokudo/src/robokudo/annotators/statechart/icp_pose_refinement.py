@@ -26,4 +26,4 @@ class ICPPoseRefinementAnnotator(ICPPoseRefinement, ModelAnnotatorNode):
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.refine_object_poses(cas=cas)

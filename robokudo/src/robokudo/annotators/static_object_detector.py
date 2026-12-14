@@ -355,7 +355,7 @@ class StaticObjectDetection:
 
         return object_hypotheses
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def detect_known_objects(self, *, cas: CAS) -> bool:
         """Detect instances of objects whose geometry and placement are known."""
 
         self.color = cas.get(view_name=CASViews.COLOR_IMAGE)
@@ -562,9 +562,9 @@ class StaticObjectDetectorAnnotator(
 
     @catch_and_raise_to_blackboard
     def update(self) -> Status:
-        """Process the current frame through the behavior-tree lifecycle."""
+        """Record detections of known objects in the CAS."""
         start_timer = default_timer()
-        succeeded = self.process_frame(cas=self.get_cas())
+        succeeded = self.detect_known_objects(cas=self.get_cas())
         self.feedback_message = (
             f"Processing took {(default_timer() - start_timer):.4f}s"
         )

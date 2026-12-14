@@ -1,5 +1,5 @@
 """
-Persist the active statechart frame in RoboKudo's MongoDB storage.
+Persist the pipeline's CAS and world snapshot in MongoDB.
 """
 
 from __future__ import annotations
@@ -10,7 +10,10 @@ from dataclasses import dataclass, field
 
 from typing_extensions import TYPE_CHECKING
 
-from robokudo.annotators.storage import StorageWriterParameters, store_perception_frame
+from robokudo.annotators.storage import (
+    StorageWriterParameters,
+    store_cas_with_world_snapshot,
+)
 from robokudo.io.storage import Storage
 from robokudo.statechart.nodes import AnnotatorNode
 
@@ -23,7 +26,7 @@ if TYPE_CHECKING:
 @dataclass(eq=False, repr=False, kw_only=True)
 class StorageWriter(AnnotatorNode):
     """
-    Record the frame and associated world state in the storage database.
+    Record the current CAS and associated world state in the storage database.
     """
 
     parameters: StorageWriterParameters = field(
@@ -48,6 +51,6 @@ class StorageWriter(AnnotatorNode):
             self._storage.drop_database()
 
     def annotate(self, *, cas: CAS) -> bool:
-        return store_perception_frame(
+        return store_cas_with_world_snapshot(
             cas=cas, world=self.context.world, storage=self._storage
         )

@@ -19,7 +19,7 @@ from robokudo.annotators.statechart.zero_shot_classification_annotator import (
 @dataclass(eq=False, repr=False, kw_only=True)
 class CLIPAnnotator(CLIPImageClassifier, ZeroShotClassificationAnnotator):
     """
-    Classify this frame or its hypotheses against a CLIP vocabulary.
+    Classify the CAS image or its object regions against a CLIP vocabulary.
     """
 
     descriptor: CLIPDescriptor = field(default_factory=CLIPDescriptor, repr=False)

@@ -1,5 +1,5 @@
 """
-Classify the active frame against a configurable vocabulary.
+Classify CAS images and object regions against a configurable vocabulary.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 @dataclass(eq=False, repr=False, kw_only=True)
 class ZeroShotClassificationAnnotator(ZeroShotClassification, ModelAnnotatorNode, ABC):
     """
-    Apply an injected zero-shot model to the active perception frame.
+    Classify the CAS image or its object regions with the configured model.
     """
 
     descriptor: ZeroShotClassificationDescriptor = field(
@@ -37,4 +37,4 @@ class ZeroShotClassificationAnnotator(ZeroShotClassification, ModelAnnotatorNode
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.classify_image_content(cas=cas)

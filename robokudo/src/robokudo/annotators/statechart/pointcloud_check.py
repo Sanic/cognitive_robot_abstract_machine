@@ -26,7 +26,7 @@ class PointcloudCheckAnnotator(
     SucceedsOnObservingTrue, FailsOnObservingFalse, PerceptionStatechartNode
 ):
     """
-    Report the configured outcome reached by the frame's point count.
+    Report the configured outcome based on the CAS point cloud's size.
     """
 
     parameters: PointcloudCheckParameters = field(

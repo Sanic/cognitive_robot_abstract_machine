@@ -383,7 +383,7 @@ class ClusterColorAnalysis:
 
         return len(all_image_pixel_values_in_mask), color_count
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def annotate_cluster_colors(self, *, cas: CAS) -> bool:
         """Record dominant colors and render the per-object color distribution."""
 
         cloud = cas.get(view_name=CASViews.CLOUD)
@@ -600,9 +600,9 @@ class ClusterColorAnnotator(
     """Record dominant colors and render the per-object color distribution."""
 
     def update(self) -> Status:
-        """Process the current frame through the behavior-tree lifecycle."""
+        """Record dominant colors for the CAS hypotheses."""
         start_timer = default_timer()
-        succeeded = self.process_frame(cas=self.get_cas())
+        succeeded = self.annotate_cluster_colors(cas=self.get_cas())
         self.feedback_message = (
             f"Processing took {(default_timer() - start_timer):.4f}s"
         )

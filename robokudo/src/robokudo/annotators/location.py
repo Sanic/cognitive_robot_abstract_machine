@@ -125,7 +125,7 @@ class LocationAnnotator(ThreadedAnnotator[LocationDescriptor]):
 
     @catch_and_raise_to_blackboard
     def compute(self) -> Status:
-        """Complete the current frame at :meth:`ThreadedAnnotator.compute`."""
+        """Record locations in the CAS at :meth:`ThreadedAnnotator.compute`."""
         start_timer = default_timer()
         succeeded = RegionLocationEstimation(
             parameters=self.descriptor.parameters, world=self.world

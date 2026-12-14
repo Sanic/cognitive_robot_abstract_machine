@@ -26,4 +26,4 @@ class FoundationPoseAnnotator(FoundationPoseInference, ModelAnnotatorNode):
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.estimate_object_poses(cas=cas)

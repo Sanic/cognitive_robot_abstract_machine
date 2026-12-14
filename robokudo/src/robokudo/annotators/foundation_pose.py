@@ -870,7 +870,7 @@ class FoundationPoseInference:
             mesh_files=self.class_meshes.estimator_mesh_files
         )
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def estimate_object_poses(self, *, cas: CAS) -> bool:
         """Estimate and track object mesh poses across camera frames."""
         start_time = default_timer()
         frame = self.color_and_depth_frame(cas=cas)
@@ -1151,5 +1151,7 @@ class FoundationPoseAnnotator(
     def compute(self) -> Status:
         """Apply pose estimation at :meth:`ThreadedAnnotator.compute`."""
         return (
-            Status.SUCCESS if self.process_frame(cas=self.get_cas()) else Status.FAILURE
+            Status.SUCCESS
+            if self.estimate_object_poses(cas=self.get_cas())
+            else Status.FAILURE
         )

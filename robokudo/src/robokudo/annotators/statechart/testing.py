@@ -107,7 +107,7 @@ class FakeCollectionReaderAnnotator(SucceedsOnObservingTrue, PerceptionStatechar
 
     def on_tick(self) -> ObservationStateValue:
         """
-        Provide the synthetic frame at :meth:`PerceptionStatechartNode.on_tick`.
+        Install a synthetic CAS at :meth:`PerceptionStatechartNode.on_tick`.
         """
         self._ticks_elapsed += 1
         if self._ticks_elapsed < self.waiting_ticks:
@@ -126,7 +126,7 @@ class ScopedAnnotator(AnnotatorNode):
 
     parameters: ScopedParameters = field(default_factory=ScopedParameters.from_defaults)
     """
-    Frame data selected for this demonstration.
+    CAS views and annotation types to select.
     """
 
     def annotate(self, *, cas: CAS) -> bool:

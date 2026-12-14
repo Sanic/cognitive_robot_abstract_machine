@@ -31,7 +31,7 @@ class CASCheckFunction(AnnotatorNode):
 
     function: Callable[[CAS], bool]
     """
-    Condition evaluated against the current frame.
+    Condition evaluated against the current CAS.
     """
 
     raise_with_str: str = ""
@@ -77,5 +77,5 @@ class CASCheckObjectHypothesisExists(CASCheckAnnotationTypeExists):
 
     annotation_type: type = field(default=ObjectHypothesis, init=False)
     """
-    The object hypothesis type checked in each frame.
+    The object hypothesis type checked in each CAS.
     """

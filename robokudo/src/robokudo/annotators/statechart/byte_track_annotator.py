@@ -22,8 +22,8 @@ if TYPE_CHECKING:
 @dataclass(eq=False, repr=False, kw_only=True)
 class ByteTrackAnnotator(ByteTrackTracking, AnnotatorNode):
     """
-    Update and display tracks for the active frame on the tick thread.
+    Update and display tracks from CAS detections on the tick thread.
     """
 
     def annotate(self, *, cas: CAS) -> bool:
-        return self.process_frame(cas=cas)
+        return self.update_tracks(cas=cas)

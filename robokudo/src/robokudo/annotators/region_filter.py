@@ -84,7 +84,7 @@ class RegionFilter(ThreadedAnnotator[RegionFilterDescriptor]):
 
     @catch_and_raise_to_blackboard
     def compute(self) -> Status:
-        """Complete the current frame at :meth:`ThreadedAnnotator.compute`."""
+        """Filter the CAS point cloud at :meth:`ThreadedAnnotator.compute`."""
         start_timer = default_timer()
         succeeded = RegionCloudFilter(
             parameters=self.descriptor.parameters, world=self.world

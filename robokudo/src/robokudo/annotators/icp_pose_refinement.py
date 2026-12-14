@@ -157,7 +157,7 @@ class ICPPoseRefinement:
             logger.error(f"No ply model found at '{ply_path}'")
         return ply_path
 
-    def process_frame(self, *, cas: CAS) -> bool:
+    def refine_object_poses(self, *, cas: CAS) -> bool:
         """Refine object poses by aligning model points to the observation."""
 
         if self.annotator_deactivated:
@@ -329,5 +329,7 @@ class ICPPoseRefinementAnnotator(
     def compute(self) -> Status:
         """Apply pose estimation at :meth:`ThreadedAnnotator.compute`."""
         return (
-            Status.SUCCESS if self.process_frame(cas=self.get_cas()) else Status.FAILURE
+            Status.SUCCESS
+            if self.refine_object_poses(cas=self.get_cas())
+            else Status.FAILURE
         )
