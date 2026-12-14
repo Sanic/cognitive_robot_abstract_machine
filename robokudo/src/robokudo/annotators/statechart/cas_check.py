@@ -7,12 +7,11 @@ from __future__ import annotations
 # %% Imports
 
 from dataclasses import dataclass, field
+from functools import partial
 
 from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.cas_check import any_of_type_present, check_cas
-from krrood.patterns.called_positionally import called_positionally
-
 from robokudo.statechart.nodes import AnnotatorNode
 from robokudo.types.scene import ObjectHypothesis
 
@@ -66,15 +65,8 @@ class CASCheckAnnotationTypeExists(CASCheckFunction):
         """
         Bind the type check before :meth:`AnnotatorNode.__post_init__`.
         """
-        self.function = self._annotation_type_exists
+        self.function = partial(any_of_type_present, self.annotation_type)
         super().__post_init__()
-
-    @called_positionally
-    def _annotation_type_exists(self, cas: CAS) -> bool:
-        """
-        Check the frame for the configured annotation type.
-        """
-        return any_of_type_present(self.annotation_type, cas)
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
