@@ -8,16 +8,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from typing_extensions import TYPE_CHECKING
+
 from robokudo.annotators.cluster_color_histogram import ClusterColorHistograms
-from robokudo.annotators.statechart.frame_processing import ThreadedFrameProcessingNode
+from robokudo.statechart.nodes import ThreadedAnnotatorNode
+
+if TYPE_CHECKING:
+    from robokudo.cas import CAS
 
 # %% Native annotator
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
-class ClusterColorHistogramAnnotator(
-    ClusterColorHistograms, ThreadedFrameProcessingNode
-):
+class ClusterColorHistogramAnnotator(ClusterColorHistograms, ThreadedAnnotatorNode):
     """
     Calculate hue and saturation histograms for object regions.
     """
+
+    def annotate(self, *, cas: CAS) -> bool:
+        return self.process_frame(cas=cas)

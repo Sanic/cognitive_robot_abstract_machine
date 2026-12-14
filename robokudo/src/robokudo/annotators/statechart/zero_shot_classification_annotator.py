@@ -9,11 +9,16 @@ from __future__ import annotations
 from abc import ABC
 from dataclasses import dataclass, field
 
+from typing_extensions import TYPE_CHECKING
+
 from robokudo.annotators.statechart.model import ModelAnnotatorNode
 from robokudo.annotators.zero_shot_classification_annotator import (
     ZeroShotClassification,
     ZeroShotClassificationDescriptor,
 )
+
+if TYPE_CHECKING:
+    from robokudo.cas import CAS
 
 # %% Native classifier contract
 
@@ -30,3 +35,6 @@ class ZeroShotClassificationAnnotator(ZeroShotClassification, ModelAnnotatorNode
     """
     Vocabulary and selection of the image or hypothesis analysis scope.
     """
+
+    def annotate(self, *, cas: CAS) -> bool:
+        return self.process_frame(cas=cas)

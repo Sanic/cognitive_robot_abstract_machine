@@ -18,7 +18,6 @@ from robokudo.annotators.pointcloud_cluster_extractor import (
     PointCloudClustering,
 )
 from robokudo.exceptions import PlaneModelMissing, PointCloudTooSmallForClustering
-from robokudo.annotators.statechart.frame_processing import ThreadedFrameProcessingNode
 from robokudo.statechart.nodes import ThreadedAnnotatorNode
 
 if TYPE_CHECKING:
@@ -54,9 +53,10 @@ class PointCloudClusterExtractor(ThreadedAnnotatorNode):
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
-class NaivePointCloudClusterExtractor(
-    NaivePointCloudClustering, ThreadedFrameProcessingNode
-):
+class NaivePointCloudClusterExtractor(NaivePointCloudClustering, ThreadedAnnotatorNode):
     """
     Cluster the whole point cloud and record the projected object regions.
     """
+
+    def annotate(self, *, cas: CAS) -> bool:
+        return self.process_frame(cas=cas)

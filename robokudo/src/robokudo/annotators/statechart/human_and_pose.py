@@ -8,8 +8,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from typing_extensions import TYPE_CHECKING
+
 from robokudo.annotators.human_and_pose import HumanPoseModel
 from robokudo.annotators.statechart.model import ModelAnnotatorNode
+
+if TYPE_CHECKING:
+    from robokudo.cas import CAS
 
 # %% Native model annotator
 
@@ -19,3 +24,6 @@ class HumanAndPoseAnnotator(HumanPoseModel, ModelAnnotatorNode):
     """
     Detect humans and annotate their keypoints using the configured pose model.
     """
+
+    def annotate(self, *, cas: CAS) -> bool:
+        return self.process_frame(cas=cas)

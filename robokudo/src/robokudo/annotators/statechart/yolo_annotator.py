@@ -8,8 +8,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from typing_extensions import TYPE_CHECKING
+
 from robokudo.annotators.yolo_annotator import YoloDetectionModel
 from robokudo.annotators.statechart.model import ModelAnnotatorNode
+
+if TYPE_CHECKING:
+    from robokudo.cas import CAS
 
 # %% Native model annotator
 
@@ -19,3 +24,6 @@ class YoloAnnotator(YoloDetectionModel, ModelAnnotatorNode):
     """
     Detect and classify objects in a camera frame using the configured YOLO model.
     """
+
+    def annotate(self, *, cas: CAS) -> bool:
+        return self.process_frame(cas=cas)

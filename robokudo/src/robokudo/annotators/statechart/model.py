@@ -9,13 +9,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from robokudo.annotators.statechart.frame_processing import ThreadedFrameProcessingNode
+from robokudo.statechart.nodes import ThreadedAnnotatorNode
 
 # %% Model lifetime
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
-class ModelAnnotatorNode(ThreadedFrameProcessingNode, ABC):
+class ModelAnnotatorNode(ThreadedAnnotatorNode, ABC):
     """
     Reuse a loaded model across perception passes.
     """

@@ -8,9 +8,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.icp_pose_refinement import ICPPoseRefinement
 from robokudo.annotators.statechart.model import ModelAnnotatorNode
+
+if TYPE_CHECKING:
+    from robokudo.cas import CAS
 
 # %% Native pose annotation
 
@@ -20,3 +24,6 @@ class ICPPoseRefinementAnnotator(ICPPoseRefinement, ModelAnnotatorNode):
     """
     Refine object poses by aligning model points to the observation.
     """
+
+    def annotate(self, *, cas: CAS) -> bool:
+        return self.process_frame(cas=cas)
