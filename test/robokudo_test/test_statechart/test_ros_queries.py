@@ -11,14 +11,18 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import timedelta
 from queue import Queue
+from unittest.mock import Mock
 
 import pytest
 from action_msgs.msg import GoalStatus
 from cramph.composites import Sequence
+from cramph.data_types import LifeCycleValue
 from rclpy.action import ActionClient
 from robokudo_msgs.action import Query
 from typing_extensions import TYPE_CHECKING
 
+from robokudo.annotators.statechart.plane import PlaneAnnotator
+from robokudo.annotators.statechart.pointcloud_crop import PointcloudCropAnnotator
 from robokudo.annotators.statechart.query import (
     AttachQuery,
     GenerateQueryResult,
@@ -26,6 +30,14 @@ from robokudo.annotators.statechart.query import (
     QueryAnnotator,
     QueryFeedback,
 )
+from robokudo.descriptors.analysis_engines import (
+    statechart_rgbd_demo,
+    statechart_query_demo,
+)
+from robokudo.descriptors.camera_configs.config_filereader_playback import (
+    FileReaderCameraConfig,
+)
+from robokudo.io.file_reader_interface import RGBDFileReaderInterface
 from robokudo.statechart.exceptions import MultipleStatechartQueryQueues
 from robokudo.statechart.nodes import CameraReaderNode
 from robokudo.statechart.process import StatechartRoboKudo
@@ -43,6 +55,7 @@ from ._annotator_mimics import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
     from cramph.node import StatechartNode
     from rclpy.node import Node
@@ -349,3 +362,56 @@ def test_ros_shutdown_returns_results_to_active_and_queued_clients(
             assert wait_until(outcome.done)
             assert outcome.result().status == GoalStatus.STATUS_ABORTED
             assert outcome.result().result == Query.Result(text_result="Aborted")
+
+
+# %% Recorded tabletop query
+
+
+def test_query_demo_returns_one_object_from_recorded_tabletop(
+    *,
+    node: Node,
+    query_client: ActionClient,
+    cup_on_counter_directory: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Run the query demo on the same recorded cup and crop as the behavior tree.
+    """
+    camera = RGBDFileReaderInterface(
+        camera_configuration=FileReaderCameraConfig(
+            target_directory=str(cup_on_counter_directory)
+        )
+    )
+    monkeypatch.setattr(
+        statechart_rgbd_demo, "KinectCameraInterface", Mock(return_value=camera)
+    )
+    process = StatechartRoboKudo(
+        node=node,
+        analysis_engine=statechart_query_demo.AnalysisEngine(),
+        include_gui=False,
+        once=True,
+        world_discovery_timeout=0,
+    )
+    with ExitStack() as cleanup:
+        cleanup.callback(process.close)
+        chart = process.start()
+        (crop,) = chart.get_nodes_by_type(node_type=PointcloudCropAnnotator)
+        crop.parameters.minimum_x = -0.3
+        crop.parameters.maximum_x = 0.3
+        (plane,) = chart.get_nodes_by_type(node_type=PlaneAnnotator)
+        plane.parameters.random_seed = 31
+
+        assert query_client.wait_for_server(timeout_sec=3)
+        worker = cleanup.enter_context(ThreadPoolExecutor(max_workers=1))
+        running = worker.submit(process.run)
+        cleanup.callback(process.request_stop)
+        accepted = query_client.send_goal_async(Query.Goal())
+        assert wait_until(accepted.done, timeout=timedelta(seconds=5))
+        goal = accepted.result()
+        assert goal.accepted is True
+        outcome = goal.get_result_async()
+        assert running.result(timeout=20) == LifeCycleValue.SUCCEEDED
+        assert wait_until(outcome.done, timeout=timedelta(seconds=5))
+        reply = outcome.result()
+        assert reply.status == GoalStatus.STATUS_SUCCEEDED
+        assert len(reply.result.res) == 1
