@@ -38,18 +38,16 @@ from sensor_msgs.msg import JointState
 from typing_extensions import Any, Callable, Generic, TypeVar, cast
 
 import robokudo.pipeline  # Work around circular import
-from robokudo.annotators.exceptions import EmptyAnalysisScope
 from robokudo.annotators.outputs import (
     AnnotatorOutputs,
     AnnotatorOutputStruct,
 )
-from robokudo.cas import CAS, CASViews
+from robokudo.cas import CAS
 from robokudo.datastructures.annotator_descriptor import (
     AnnotatorDescriptor,
     BaseAnnotatorDescriptor,
 )
 from robokudo.defs import PACKAGE_NAME
-from robokudo.types.core import Annotation
 from robokudo.utils.tree import find_parent_of_type
 
 """
@@ -293,29 +291,7 @@ class BaseAnnotator(Behaviour, Generic[DescriptorType], SubClassSafeGeneric):
         :return: Dict mapping requested types to corresponding data
         :raises ValueError: If result would be empty
         """
-        result: dict[str | type, Any] = {}
-
-        for content in analysis_scope:
-            # CASViews are string values
-            if isinstance(content, str):
-                if content not in CASViews:
-                    logger.warning(
-                        "You have passed a string that is not defining a valid CASView from robokudo.cas.CASViews"
-                    )
-                result[content] = self.get_cas().get(view_name=content)
-            elif issubclass(content, Annotation):
-                # We assume that typically only few annotations are requested here
-                # Otherwise we should iterate over all annotations and filter once to save resources
-                result[content] = self.get_cas().filter_annotations_by_type(
-                    type_to_include=content
-                )
-            else:
-                logger.error(f"Couldn't lookup data {content} - Unsupported type")
-
-        if len(result) == 0:
-            raise EmptyAnalysisScope(analysis_scope=analysis_scope)
-
-        return result
+        return self.get_cas().select_analysis_data(analysis_scope=analysis_scope)
 
     def init_time_recording(self) -> None:
         """

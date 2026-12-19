@@ -24,9 +24,10 @@ from __future__ import annotations
 
 import copy
 import math
+import logging
+
 from dataclasses import dataclass, field
 from pathlib import Path
-from timeit import default_timer
 
 import numpy as np
 import open3d as o3d
@@ -34,7 +35,7 @@ import open3d as o3d
 from py_trees.common import Status
 
 from robokudo.annotators.core import ThreadedAnnotator
-from robokudo.cas import CASViews
+from robokudo.cas import CAS, CASViews
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
 from robokudo.types.annotation import PoseAnnotation
@@ -46,6 +47,10 @@ from robokudo.utils.transform import (
     get_transform_matrix_from_q,
     get_translation_from_transform_matrix,
 )
+from typing_extensions import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
 
 # %% ICPPoseRefinement parameters
 
@@ -77,25 +82,17 @@ class ICPPoseRefinementDescriptor(AnnotatorDescriptor[ICPPoseRefinementParameter
 # %% ICPPoseRefinement annotator
 
 
+logger = logging.getLogger(__name__)
+
+
 @dataclass(kw_only=True, eq=False)
-class ICPPoseRefinementAnnotator(ThreadedAnnotator[ICPPoseRefinementDescriptor]):
-    """Pose refinement using iterative closest point (ICP).
+class ICPPoseRefinement:
+    """Refine object poses by aligning model points to the observation."""
 
-    This annotator:
-
-    * Refines object pose estimates using ICP
-    * Matches against reference point cloud models
-    * Evaluates multiple initial pose variants
-    * Selects best registration result
-    * Creates refined pose annotations
-
-    .. note::
-       Point cloud models can be generated from meshes using CloudCompare's
-       "Sample points on a mesh" feature.
-
-    .. warning::
-       Currently limited to refining against a single pre-loaded model.
-    """
+    descriptor: ICPPoseRefinementDescriptor = field(
+        default_factory=ICPPoseRefinementDescriptor, repr=False
+    )
+    """Shared pose-estimation settings."""
 
     class_name_to_ply_model: dict[str, o3d.geometry.PointCloud] = field(
         init=False, repr=False
@@ -105,10 +102,9 @@ class ICPPoseRefinementAnnotator(ThreadedAnnotator[ICPPoseRefinementDescriptor])
     annotator_deactivated: bool = field(init=False, repr=False)
     """Whether unavailable model data prevents pose refinement."""
 
-    def __post_init__(self) -> None:
-        """Initialize annotator resources after :meth:`robokudo.annotators.core.ThreadedAnnotator.__post_init__`."""
-        super().__post_init__()
-        self.rk_logger.debug("%s.__init__()" % self.__class__.__name__)
+    def prepare_model(self) -> None:
+        """Load the class resources used for pose estimation."""
+        logger.debug("%s.__init__()" % self.__class__.__name__)
 
         # Data structure for available classes -> PLY files
         self.class_name_to_ply_model = dict()
@@ -116,7 +112,7 @@ class ICPPoseRefinementAnnotator(ThreadedAnnotator[ICPPoseRefinementDescriptor])
         # Load PLY PointClouds (not Meshes!) for all objects
         ply_path = self.get_model_path(class_name="JeroenCup")
         if ply_path is None or not ply_path.exists():
-            self.rk_logger.error("Couldn't lookup model path. Deactivating Annotator.")
+            logger.error("Couldn't lookup model path. Deactivating Annotator.")
             self.annotator_deactivated = True
         else:
             self.annotator_deactivated = False
@@ -147,51 +143,36 @@ class ICPPoseRefinementAnnotator(ThreadedAnnotator[ICPPoseRefinementDescriptor])
             data_folder_path = Path(self.descriptor.parameters.data_path)
 
             if not data_folder_path.exists():
-                self.rk_logger.error(f"'{data_folder_path}' is not existing.")
+                logger.error(f"'{data_folder_path}' is not existing.")
                 return None
 
             if not data_folder_path.is_dir():
-                self.rk_logger.error(f"No directory found at '{data_folder_path}.'")
+                logger.error(f"No directory found at '{data_folder_path}.'")
                 return None
 
         else:
-            self.rk_logger.error(
-                f"Can't look up necessary input data. Please check Parameters of this Annotator.'"
+            logger.error(
+                "Can't look up necessary input data. Please check Parameters of this Annotator.'"
             )
             return None
 
         ply_path = data_folder_path.joinpath(f"{class_name}.ply")
         if not ply_path.exists():
-            self.rk_logger.error(f"No ply model found at '{ply_path}'")
+            logger.error(f"No ply model found at '{ply_path}'")
         return ply_path
 
-    def compute(self) -> Status:
-        """Process object hypotheses and refine poses.
-
-        The method:
-
-        * Loads point cloud and object hypotheses
-        * For each hypothesis with pose:
-          * Creates initial pose variants
-          * Performs ICP registration for each variant
-          * Selects best registration result
-          * Creates refined pose annotation
-          * Generates visualization markers
-
-        :return: SUCCESS after processing, even if annotator deactivated
-        """
-        start_timer = default_timer()
+    def refine_object_poses(self, *, output: AnnotatorOutputStruct, cas: CAS) -> bool:
+        """Refine object poses by aligning model points to the observation."""
 
         if self.annotator_deactivated:
             error_message = (
                 f"{type(self).__name__} couldn't find model files and is deactivated."
             )
-            self.rk_logger.warning(error_message)
-            self.feedback_message = error_message
-            return Status.SUCCESS  # Don't fail the whole pipeline
+            logger.warning(error_message)
+            return True  # Don't fail the whole pipeline
 
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
-        annotations = self.get_cas().annotations
+        cloud = cas.get(view_name=CASViews.CLOUD)
+        annotations = cas.annotations
         geometries_to_visualize = []
 
         # ICP Parameters
@@ -294,7 +275,7 @@ class ICPPoseRefinementAnnotator(ThreadedAnnotator[ICPPoseRefinementDescriptor])
                 if best_registration_result is None:
                     continue  # Abort here if we didn't find a good fit
 
-                self.rk_logger.info(
+                logger.info(
                     f"Selected pose {best_registration_result_idx} as the best one"
                 )
                 # Visualize ICP Result
@@ -320,7 +301,7 @@ class ICPPoseRefinementAnnotator(ThreadedAnnotator[ICPPoseRefinementDescriptor])
                 refined_pose_annotation.rotation = list(
                     get_quaternion_from_transform_matrix(refined_transformation)
                 )
-                refined_pose_annotation.source = self.get_class_name()
+                refined_pose_annotation.source = type(self).__name__
 
                 object_hypothesis.annotations.append(refined_pose_annotation)
 
@@ -330,8 +311,31 @@ class ICPPoseRefinementAnnotator(ThreadedAnnotator[ICPPoseRefinementDescriptor])
         ]
         vis_geometries.extend(geometries_to_visualize)
 
-        self.get_annotator_output_struct().set_geometries(geometries=vis_geometries)
+        output.set_geometries(geometries=vis_geometries)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+        return True
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class ICPPoseRefinementAnnotator(
+    ICPPoseRefinement, ThreadedAnnotator[ICPPoseRefinementDescriptor]
+):
+    """Refine object poses by aligning model points to the observation."""
+
+    def __post_init__(self) -> None:
+        """Prepare the configured meshes after :meth:`ThreadedAnnotator.__post_init__`."""
+        super().__post_init__()
+        self.prepare_model()
+
+    def compute(self) -> Status:
+        """Apply pose estimation at :meth:`ThreadedAnnotator.compute`."""
+        return (
+            Status.SUCCESS
+            if self.refine_object_poses(
+                output=self.get_annotator_output_struct(), cas=self.get_cas()
+            )
+            else Status.FAILURE
+        )

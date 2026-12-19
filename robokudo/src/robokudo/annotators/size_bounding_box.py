@@ -16,6 +16,8 @@ import numpy as np
 import open3d as o3d
 from py_trees.common import Status
 
+from typing_extensions import TYPE_CHECKING
+
 from robokudo.annotators.core import BaseAnnotator
 from robokudo.cas import CASViews
 from robokudo.types.cv import BoundingBox3D
@@ -25,6 +27,10 @@ from robokudo.utils.annotator_helper import (
     transform_cloud_from_camera_to_world,
 )
 from robokudo.utils.transform import get_transform_matrix
+
+if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
 
 """
 Robokudo Size Annotator on Bounding Boxes 3D
@@ -60,133 +66,141 @@ class SizeBoundingBoxAnnotator(BaseAnnotator):
 
     def update(self) -> Status:
         """
-        Annotate object cluster dimensions and display their oriented bounding boxes.
-
-        :return: Success after processing, or failure when a camera transform is
-            unavailable.
+        Record cluster dimensions and display oriented bounding boxes.
         """
         start_timer = default_timer()
-        vis_geometries = [self.get_cas().get_copy(view_name=CASViews.CLOUD)]
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
-            type_to_include=ObjectHypothesis
+        succeeded = annotate_cluster_size(
+            cas=self.get_cas(),
+            output=self.get_annotator_output_struct(),
         )
-        visualization_img = self.get_cas().get_copy(view_name=CASViews.COLOR_IMAGE)
-        for oh in object_hypotheses:
-            if not isinstance(oh, ObjectHypothesis):
-                continue
-            if oh.points is None or len(oh.points.points) <= 10:
-                continue
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE
 
-            pcd = oh.points
-            cluster_cloud = copy.deepcopy(pcd)
-            try:
-                cluster_cloud_in_world = transform_cloud_from_camera_to_world(
-                    self.get_cas(), cluster_cloud, transform_inplace=True
-                )
-            except Exception as e:
-                self.rk_logger.warning(
-                    f"Couldn't find camera viewpoint in the CAS.Fail. Error: {e}"
-                )
-                return Status.FAILURE
 
-            # Project cluster points to 2d (onto the world plane with z as the normal)
-            min_x, min_y, min_z = np.asarray(cluster_cloud_in_world.points).min(axis=0)
-            max_x, max_y, max_z = np.asarray(cluster_cloud_in_world.points).max(axis=0)
+# %% Frame processing
 
-            # Calculate 2d point set by ignoring z-axis for every row in the cluster points
-            # Multiply by 1000 to create image coordinates from meters
-            cluster_cloud_mat_2d = (
-                np.asarray(cluster_cloud_in_world.points)[:, 0:2] * 1000
-            ).astype(np.int32)
-            rect_center2d, rect_size, rect_angle = cv2.minAreaRect(cluster_cloud_mat_2d)
 
-            # rect size idx 0 = width
-            if rect_size[0] < rect_size[1]:
-                rect_angle += 90
-                new_rect_size = (rect_size[1], rect_size[0])
-                rect_size = new_rect_size
+def annotate_cluster_size(*, cas: CAS, output: AnnotatorOutputStruct) -> bool:
+    """
+    Record cluster dimensions and display oriented bounding boxes.
+    """
+    vis_geometries = [cas.get_copy(view_name=CASViews.CLOUD)]
+    object_hypotheses = cas.filter_annotations_by_type(type_to_include=ObjectHypothesis)
+    visualization_img = cas.get_copy(view_name=CASViews.COLOR_IMAGE)
+    for oh in object_hypotheses:
+        if not isinstance(oh, ObjectHypothesis):
+            continue
+        if oh.points is None or len(oh.points.points) <= 10:
+            continue
 
-            bb_size = np.asarray(rect_size) / 1000.0
-
-            translation_in_world = (
-                (max_x + min_x) / 2,
-                (max_y + min_y) / 2,
-                (max_z + min_z) / 2,
+        pcd = oh.points
+        cluster_cloud = copy.deepcopy(pcd)
+        observation = cas.camera_observation
+        if observation is None or observation.world_T_camera is None:
+            logging.getLogger(__name__).warning(
+                "Cannot annotate cluster size without a camera pose."
             )
+            return False
+        cluster_cloud_in_world = transform_cloud_from_camera_to_world(
+            cas, cluster_cloud, transform_inplace=True
+        )
 
-            sin_a = np.sin(rect_angle / 180.0 * np.pi)
-            cos_a = np.cos(rect_angle / 180.0 * np.pi)
+        # Project cluster points to 2d (onto the world plane with z as the normal)
+        min_x, min_y, min_z = np.asarray(cluster_cloud_in_world.points).min(axis=0)
+        max_x, max_y, max_z = np.asarray(cluster_cloud_in_world.points).max(axis=0)
 
-            # Rotation around z (up-axis in world coordinates)
-            rotation_matrix_in_world = [
-                [cos_a, -sin_a, 0],
-                [sin_a, cos_a, 0],
-                [0, 0, 1],
-            ]
+        # Calculate 2d point set by ignoring z-axis for every row in the cluster points
+        # Multiply by 1000 to create image coordinates from meters
+        cluster_cloud_mat_2d = (
+            np.asarray(cluster_cloud_in_world.points)[:, 0:2] * 1000
+        ).astype(np.int32)
+        rect_center2d, rect_size, rect_angle = cv2.minAreaRect(cluster_cloud_mat_2d)
 
-            cluster_transform_in_world = get_transform_matrix(
-                rotation_matrix_in_world, translation_in_world
-            )
+        # rect size idx 0 = width
+        if rect_size[0] < rect_size[1]:
+            rect_angle += 90
+            new_rect_size = (rect_size[1], rect_size[0])
+            rect_size = new_rect_size
 
-            world_to_camera_transform = get_world_to_camera_transform_matrix(
-                self.get_cas()
-            )
+        bb_size = np.asarray(rect_size) / 1000.0
 
-            cluster_transform_in_camera = np.matmul(
-                world_to_camera_transform, cluster_transform_in_world
-            )
+        translation_in_world = (
+            (max_x + min_x) / 2,
+            (max_y + min_y) / 2,
+            (max_z + min_z) / 2,
+        )
 
-            # Annotate the pose information
+        sin_a = np.sin(rect_angle / 180.0 * np.pi)
+        cos_a = np.cos(rect_angle / 180.0 * np.pi)
 
-            cluster_translation_in_camera = cluster_transform_in_camera[:3, 3]
-            cluster_rotation_in_camera = cluster_transform_in_camera[:3, :3]
+        # Rotation around z (up-axis in world coordinates)
+        rotation_matrix_in_world = [
+            [cos_a, -sin_a, 0],
+            [sin_a, cos_a, 0],
+            [0, 0, 1],
+        ]
 
-            # Generate a BB from the cluster info
-            cluster_obb = o3d.geometry.OrientedBoundingBox(
-                center=cluster_translation_in_camera,
-                R=cluster_rotation_in_camera,
-                extent=np.array([bb_size[0], bb_size[1], max_z - min_z]),
-            )
+        cluster_transform_in_world = get_transform_matrix(
+            rotation_matrix_in_world, translation_in_world
+        )
 
-            # Compute euclidean distance for x,y,z lengths
-            min_bound = cluster_obb.get_min_bound().reshape(3, 1)
-            max_bound = cluster_obb.get_max_bound().reshape(3, 1)
-            x, y, z = np.linalg.norm(max_bound - min_bound, axis=1)
-            size_annotation = BoundingBox3D()
-            size_annotation.x_length = x
-            size_annotation.y_length = y
-            size_annotation.z_length = z
+        world_to_camera_transform = get_world_to_camera_transform_matrix(cas)
 
-            # self.rk_logger.info(
-            oh.annotations.append(size_annotation)
-            vis_geometries.extend([cluster_obb, pcd])
+        cluster_transform_in_camera = np.matmul(
+            world_to_camera_transform, cluster_transform_in_world
+        )
 
-            x1 = oh.roi.roi.pos.x
-            y1 = oh.roi.roi.pos.y
-            x2 = oh.roi.roi.pos.x + oh.roi.roi.width
-            y2 = oh.roi.roi.pos.y + oh.roi.roi.height
-            text = f"x: {x:0,.2f}, y: {y:0,.2f}, z: {z:0,.2f}"
-            font = cv2.FONT_HERSHEY_COMPLEX
-            visualization_img = cv2.putText(
-                visualization_img,
-                text,
-                (int(x1), (int(y1) - 5)),
-                font,
-                0.5,
-                (0, 0, 255),
-                1,
-                2,
-            )
-            visualization_img = cv2.rectangle(
-                visualization_img,
-                (int(x1), int(y1)),
-                (int(x2), int(y2)),
-                (0, 0, 255),
-                2,
-            )
+        # Annotate the pose information
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        self.get_annotator_output_struct().set_image(img=visualization_img)
-        self.get_annotator_output_struct().set_geometries(geometries=vis_geometries)
-        return Status.SUCCESS
+        cluster_translation_in_camera = cluster_transform_in_camera[:3, 3]
+        cluster_rotation_in_camera = cluster_transform_in_camera[:3, :3]
+
+        # Generate a BB from the cluster info
+        cluster_obb = o3d.geometry.OrientedBoundingBox(
+            center=cluster_translation_in_camera,
+            R=cluster_rotation_in_camera,
+            extent=np.array([bb_size[0], bb_size[1], max_z - min_z]),
+        )
+
+        # Compute euclidean distance for x,y,z lengths
+        min_bound = cluster_obb.get_min_bound().reshape(3, 1)
+        max_bound = cluster_obb.get_max_bound().reshape(3, 1)
+        x, y, z = np.linalg.norm(max_bound - min_bound, axis=1)
+        size_annotation = BoundingBox3D()
+        size_annotation.x_length = x
+        size_annotation.y_length = y
+        size_annotation.z_length = z
+
+        # self.rk_logger.info(
+        oh.annotations.append(size_annotation)
+        vis_geometries.extend([cluster_obb, pcd])
+
+        x1 = oh.roi.roi.pos.x
+        y1 = oh.roi.roi.pos.y
+        x2 = oh.roi.roi.pos.x + oh.roi.roi.width
+        y2 = oh.roi.roi.pos.y + oh.roi.roi.height
+        text = f"x: {x:0,.2f}, y: {y:0,.2f}, z: {z:0,.2f}"
+        font = cv2.FONT_HERSHEY_COMPLEX
+        visualization_img = cv2.putText(
+            visualization_img,
+            text,
+            (int(x1), (int(y1) - 5)),
+            font,
+            0.5,
+            (0, 0, 255),
+            1,
+            2,
+        )
+        visualization_img = cv2.rectangle(
+            visualization_img,
+            (int(x1), int(y1)),
+            (int(x2), int(y2)),
+            (0, 0, 255),
+            2,
+        )
+
+    output.set_image(img=visualization_img)
+    output.set_geometries(geometries=vis_geometries)
+    return True

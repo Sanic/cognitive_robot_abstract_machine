@@ -521,43 +521,27 @@ class NaivePointCloudClusterExtractorDescriptor(
 
 
 @dataclass(kw_only=True, eq=False)
-class NaivePointCloudClusterExtractor(
-    ThreadedAnnotator[NaivePointCloudClusterExtractorDescriptor]
-):
-    """
-    Annotator for object detection. Simply takes an input cloud and clusters it.
+class NaivePointCloudClustering:
+    """Cluster the whole point cloud and record the projected object regions."""
 
-    .. note::
-       Unlike PointCloudClusterExtractor, this does not require a plane model.
-    """
+    descriptor: NaivePointCloudClusterExtractorDescriptor = field(
+        default_factory=NaivePointCloudClusterExtractorDescriptor, repr=False
+    )
+    """Effective configuration shared by the two execution backends."""
 
-    @catch_and_raise_to_blackboard
-    def compute(self) -> Status:
-        """
-        Process point cloud to detect and annotate object clusters.
+    def extract_point_cloud_clusters(
+        self, *, cas: CAS, get_output: Callable[[], AnnotatorOutputStruct]
+    ) -> bool:
+        """Cluster the whole point cloud and record the projected object regions."""
+        cloud = cas.get(view_name=CASViews.CLOUD)
+        color_to_depth_ratio = cas.color_to_depth_ratio
+        pointcloud_camera_model = cas.pointcloud_camera_model
 
-        The method:
-
-        * Clusters points directly using DBSCAN
-        * Creates ObjectHypothesis annotations for each cluster
-        * Generates ROIs and masks for visualization
-        * Visualizes clusters with unique colors
-
-        :return: SUCCESS if clusters found, FAILURE if no clusters or errors
-        :raises PointCloudCameraModelMissing: If the CAS lacks the point cloud camera model
-        :raises EmptyPointCloud: If the input cloud is empty
-        """
-        start_timer = default_timer()
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
-        color_to_depth_ratio = self.get_cas().color_to_depth_ratio
-        pointcloud_camera_model = self.get_cas().pointcloud_camera_model
-
-        color = self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
+        color = cas.get(view_name=CASViews.COLOR_IMAGE)
         height, width, d = color.shape
         vis_mask = np.zeros((height, width), np.uint8)
 
         if len(cloud.points) == 0:
-            self.feedback_message = "Input cloud is empty - Can't compute clustering"
             raise EmptyPointCloud(context="point cloud clustering")
 
         # Cluster the points above the plane to get a list of point indices for each cluster
@@ -577,7 +561,7 @@ class NaivePointCloudClusterExtractor(
                 len(cluster_indices)
                 < self.descriptor.parameters.minimum_cluster_point_count
             ):
-                self.rk_logger.debug(
+                logger.debug(
                     f"Skipping cluster {cluster_idx} with {len(cluster_indices)} points"
                 )
                 continue
@@ -600,7 +584,7 @@ class NaivePointCloudClusterExtractor(
 
             # Add each cluster to CAS
             object_hypothesis = ObjectHypothesis()
-            object_hypothesis.source = self.get_class_name()
+            object_hypothesis.source = type(self).__name__
             object_hypothesis.points = cluster_cloud
             object_hypothesis.point_indices = [cluster_indices]
 
@@ -617,15 +601,13 @@ class NaivePointCloudClusterExtractor(
             # Add the image pixel belonging to the cluster to the mask containing all found objects
             vis_mask[full_mask_cluster == 255] = 255
 
-            self.get_cas().annotations.append(object_hypothesis)
+            cas.annotations.append(object_hypothesis)
             object_hypotheses.append(object_hypothesis)
             cluster_idx += 1
 
         if len(object_hypotheses) == 0:
             logger.warning("No Clusters have been found.")
-            end_timer = default_timer()
-            self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-            return Status.FAILURE
+            return False
 
         ##### Visualization
         # 3D
@@ -638,7 +620,8 @@ class NaivePointCloudClusterExtractor(
             },
         ]
 
-        self.get_annotator_output_struct().set_geometries(geometries=x)
+        output = get_output()
+        output.set_geometries(geometries=x)
 
         vis_mask = cv2.dilate(vis_mask, DILATION_KERNEL, iterations=1)
         # make mask a 3-channel mask in order to make it work with addWeighted
@@ -654,9 +637,30 @@ class NaivePointCloudClusterExtractor(
             ),
         )
 
-        self.get_annotator_output_struct().set_image(img=visualization_img)
+        output.set_image(img=visualization_img)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
         logger.info("Point cloud cluster extraction stop")
-        return Status.SUCCESS
+        return True
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class NaivePointCloudClusterExtractor(
+    NaivePointCloudClustering,
+    ThreadedAnnotator[NaivePointCloudClusterExtractorDescriptor],
+):
+    """Cluster the whole point cloud and record the projected object regions."""
+
+    @catch_and_raise_to_blackboard
+    def compute(self) -> Status:
+        """Extract object hypotheses from the CAS point cloud."""
+        start_timer = default_timer()
+        succeeded = self.extract_point_cloud_clusters(
+            cas=self.get_cas(), get_output=self.get_annotator_output_struct
+        )
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE

@@ -7,12 +7,15 @@ context holds.
 from __future__ import annotations
 
 # %% Imports
+from collections.abc import Iterator
+
 import pytest
 from cramph.context import StatechartContext
 from cramph.executor import StatechartExecutor
 from robokudo.statechart.perception_context import PerceptionContext
 from semantic_digital_twin.world import World
 
+from .._perception_world import world_with_a_head_camera
 from ..dataset.camera_mimics import CameraDeliveringFramesOfTheTest, CameraName
 
 # %% cameras
@@ -71,3 +74,20 @@ def perception_context(
     return statechart_executor.context.require_extension(
         extension_type=PerceptionContext
     )
+
+
+# %% Recorded tabletop demos
+
+
+@pytest.fixture
+def context() -> Iterator[StatechartContext]:
+    """
+    Provide a paced context and release the demo camera after the pass.
+    """
+    context = StatechartContext(world=world_with_a_head_camera(), tick_duration=1 / 30)
+    perception = PerceptionContext()
+    context.add_extension(extension=perception)
+    try:
+        yield context
+    finally:
+        perception.close_cameras()

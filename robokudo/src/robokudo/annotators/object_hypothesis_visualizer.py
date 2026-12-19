@@ -45,6 +45,8 @@ from robokudo.utils.type_conversion import (
 )
 
 if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy as np
     import numpy.typing as npt
 
@@ -84,11 +86,13 @@ class ObjectHypothesisVisualizerDescriptor(
 
 
 @dataclass(kw_only=True, eq=False)
-class ObjectHypothesisVisualizer(BaseAnnotator[ObjectHypothesisVisualizerDescriptor]):
-    """
-    Draw object boxes and labels on the color image and show their point clouds in 3D.
-    The active query can restrict which objects are shown.
-    """
+class ObjectHypothesisDrawing:
+    """Show perceived object hypotheses and their geometry."""
+
+    descriptor: ObjectHypothesisVisualizerDescriptor = field(
+        default_factory=ObjectHypothesisVisualizerDescriptor, repr=False
+    )
+    """Effective configuration shared by the two execution backends."""
 
     _mesh_cache: dict[tuple[object, ...], o3d.geometry.TriangleMesh] = field(
         default_factory=dict, init=False, repr=False
@@ -149,29 +153,20 @@ class ObjectHypothesisVisualizer(BaseAnnotator[ObjectHypothesisVisualizerDescrip
         # Draw the text on the image
         cv2.putText(image, text, (text_x, text_y), font, font_scale, color, thickness)
 
-    @catch_and_raise_to_blackboard
-    def update(self) -> Status:
-        """Update the visualization with current object hypotheses.
+    def draw_object_hypotheses(
+        self, *, output: AnnotatorOutputStruct, cas: CAS
+    ) -> bool:
+        """Show perceived object hypotheses and their geometry."""
 
-        Creates visualizations containing:
-
-        * Color image with bounding boxes and labels for each object
-        * 3D point clouds, pose and bounding box annotations for each object
-        * Optional filtering based on query type if query_aware is True
-
-        :return: SUCCESS after creating visualizations
-        """
-        start_timer = default_timer()
-
-        visualization_img = self.get_cas().get_copy(view_name=CASViews.COLOR_IMAGE)
+        visualization_img = cas.get_copy(view_name=CASViews.COLOR_IMAGE)
         visualized_geometries = []
 
         if self.descriptor.parameters.query_aware:
             query = None  # type: Query.Goal | None
-            if self.get_cas().contains(view_name=CASViews.QUERY):
-                query = self.get_cas().get(view_name=CASViews.QUERY)
+            if cas.contains(view_name=CASViews.QUERY):
+                query = cas.get(view_name=CASViews.QUERY)
 
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
+        object_hypotheses = cas.filter_annotations_by_type(
             type_to_include=ObjectHypothesis
         )
         if len(object_hypotheses) == 0:
@@ -200,7 +195,7 @@ class ObjectHypothesisVisualizer(BaseAnnotator[ObjectHypothesisVisualizerDescrip
             ):
                 matching_object_hypotheses = []
                 for oh in object_hypotheses:
-                    classifications = self.get_cas().filter_by_type_and_criteria(
+                    classifications = cas.filter_by_type_and_criteria(
                         type_to_include=Classification,
                         input_list=oh.annotations,
                         criteria={"classname": ("==", f"{query.obj.type}")},
@@ -221,16 +216,16 @@ class ObjectHypothesisVisualizer(BaseAnnotator[ObjectHypothesisVisualizerDescrip
         for object_hypothesis in object_hypotheses:
             visualized_geometries.append(object_hypothesis.points)
 
-            bb_annotations = self.get_cas().filter_by_type(
+            bb_annotations = cas.filter_by_type(
                 type_to_include=BoundingBox3DAnnotation,
                 input_list=object_hypothesis.annotations,
             )
             for bb_annotation in bb_annotations:
                 obb = get_o3d_obb_from_bounding_box_annotation(bb_annotation)
                 visualized_geometries.append(obb)
-                draw_bounding_box_wireframe(self.get_cas(), visualization_img, obb)
+                draw_bounding_box_wireframe(cas, visualization_img, obb)
 
-            pose_annotations = self.get_cas().filter_by_type(
+            pose_annotations = cas.filter_by_type(
                 type_to_include=PoseAnnotation,
                 input_list=object_hypothesis.annotations,
             )
@@ -250,17 +245,35 @@ class ObjectHypothesisVisualizer(BaseAnnotator[ObjectHypothesisVisualizerDescrip
                         mesh_instance.transform(transform)
                         visualized_geometries.append(mesh_instance)
                         draw_mesh_wireframe_on_image(
-                            visualization_img, mesh_shape, transform, self.get_cas()
+                            visualization_img, mesh_shape, transform, cas
                         )
 
         if self.descriptor.parameters.visualize_full_cloud:
-            visualized_geometries.append(self.get_cas().get(view_name=CASViews.CLOUD))
+            visualized_geometries.append(cas.get(view_name=CASViews.CLOUD))
 
-        self.get_annotator_output_struct().set_image(img=visualization_img)
-        self.get_annotator_output_struct().set_geometries(
-            geometries=visualized_geometries
+        output.set_image(img=visualization_img)
+        output.set_geometries(geometries=visualized_geometries)
+
+        return True
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class ObjectHypothesisVisualizer(
+    ObjectHypothesisDrawing, BaseAnnotator[ObjectHypothesisVisualizerDescriptor]
+):
+    """Show perceived object hypotheses and their geometry."""
+
+    @catch_and_raise_to_blackboard
+    def update(self) -> Status:
+        """Visualize the CAS object hypotheses."""
+        start_timer = default_timer()
+        succeeded = self.draw_object_hypotheses(
+            output=self.get_annotator_output_struct(), cas=self.get_cas()
         )
-
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE

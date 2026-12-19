@@ -29,7 +29,8 @@ import open3d as o3d
 from py_trees.common import Status
 
 from robokudo.annotators.core import BaseAnnotator
-from robokudo.cas import CASViews
+from robokudo.annotators.exceptions import InvalidAnalysisData
+from robokudo.cas import CAS, CASViews
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
 from robokudo.exceptions import PointCloudThresholdError, PointCloudThresholdRelation
@@ -81,65 +82,39 @@ class PointcloudCheckAnnotator(BaseAnnotator[PointcloudCheckDescriptor]):
 
     @catch_and_raise_to_blackboard
     def update(self) -> Status:
-        """Check point cloud size against threshold.
-
-        The method:
-
-        * Loads point cloud from CAS
-        * Counts number of points
-        * Compares against threshold:
-          * Below: Returns status_below_threshold
-          * Above: Returns status_above_threshold
-        * Optionally raises exceptions on failure
-        * Logs detailed check results
-
-        :return: Configured status based on point count
-        :raises PointCloudThresholdError: If point count fails threshold and raise_on_failure is True
-        """
+        """Return the configured outcome for the current cloud size."""
         start_timer = default_timer()
+        outcome = check_pointcloud(
+            cas=self.get_cas(), parameters=self.descriptor.parameters
+        )
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return outcome
 
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
-        assert isinstance(cloud, o3d.geometry.PointCloud)
-        point_count = len(cloud.points)
-        if point_count < self.descriptor.parameters.point_threshold:
-            if (
-                self.descriptor.parameters.status_below_threshold == Status.FAILURE
-                and self.descriptor.parameters.raise_on_failure
-            ):
-                raise PointCloudThresholdError(
-                    point_count=point_count,
-                    threshold=self.descriptor.parameters.point_threshold,
-                    relation=PointCloudThresholdRelation.BELOW,
-                )
 
-            self.rk_logger.info(
-                f"Scene Pointcloud size({point_count}) is below "
-                f"threshold of {self.descriptor.parameters.point_threshold}"
-            )
-            end_timer = default_timer()
-            self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-            return self.descriptor.parameters.status_below_threshold
-        else:
-            if (
-                self.descriptor.parameters.status_above_threshold == Status.FAILURE
-                and self.descriptor.parameters.raise_on_failure
-            ):
-                raise PointCloudThresholdError(
-                    point_count=point_count,
-                    threshold=self.descriptor.parameters.point_threshold,
-                    relation=PointCloudThresholdRelation.ABOVE,
-                )
+# %% Threshold evaluation
 
-            self.rk_logger.info(
-                f"Scene Pointcloud size({point_count}) is above "
-                f"threshold of {self.descriptor.parameters.point_threshold}"
-            )
-            end_timer = default_timer()
-            self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-            return self.descriptor.parameters.status_above_threshold
 
-        #
-        #
-        # end_timer = default_timer()
-        # self.feedback_message = f'Processing took {(end_timer - start_timer):.4f}s'
-        # return py_trees.common.Status.SUCCESS
+def check_pointcloud(*, cas: CAS, parameters: PointcloudCheckParameters) -> Status:
+    """Select the configured outcome and apply the optional error policy."""
+    cloud = cas.get(view_name=CASViews.CLOUD)
+    if not isinstance(cloud, o3d.geometry.PointCloud):
+        raise InvalidAnalysisData(
+            expected_type=o3d.geometry.PointCloud, actual_type=type(cloud)
+        )
+    point_count = len(cloud.points)
+    below_threshold = point_count < parameters.point_threshold
+    if below_threshold:
+        status = parameters.status_below_threshold
+        relation = PointCloudThresholdRelation.BELOW
+    else:
+        status = parameters.status_above_threshold
+        relation = PointCloudThresholdRelation.ABOVE
+    if status == Status.FAILURE and parameters.raise_on_failure:
+        raise PointCloudThresholdError(
+            point_count=point_count,
+            threshold=parameters.point_threshold,
+            relation=relation,
+        )
+    return status

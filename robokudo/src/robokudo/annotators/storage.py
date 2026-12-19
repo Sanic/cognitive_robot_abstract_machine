@@ -23,17 +23,24 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 from dataclasses import dataclass, field
 from timeit import default_timer
 
 from py_trees.common import Status
 from semantic_digital_twin.adapters.ros.messages import WorldModelSnapshot
-from typing_extensions import Any
+from typing_extensions import TYPE_CHECKING, Any
 
 from robokudo.annotators.core import BaseAnnotator
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
 from robokudo.io.storage import Storage, StorageDocumentField
+
+if TYPE_CHECKING:
+    from semantic_digital_twin.world import World
+
+    from robokudo.cas import CAS
+
 
 # %% StorageWriter parameters
 
@@ -117,35 +124,46 @@ class StorageWriter(BaseAnnotator[StorageWriterDescriptor]):
         """
         start_timer = default_timer()
 
-        persist_cas = copy.deepcopy(self.get_cas())
-
-        flat_cas = self.storage.generate_dict_from_real_cas(cas=persist_cas)
-        flat_cas["view_ids"] = {}
-
-        snapshot = WorldModelSnapshot(
-            modifications=list(
-                self.world.get_world_model_manager().model_modification_blocks
-            ),
-            ids=list(self.world.state.keys()),
-            states=list(self.world.state.positions),
-        )
-
-        payload = snapshot.to_json()
-        json_str = json.dumps(payload)
-        flat_cas[StorageDocumentField.WORLD] = json_str
-
-        # step 1: persist each view
-        self.storage.store_views_in_mongo(cas_dict=flat_cas)
-
-        # step 2: persist cas and pointers to each view
-        del flat_cas["views"]
-        result = self.storage.store_cas_dict(cas_dict=flat_cas)
-        if not result.acknowledged:
-            self.rk_logger.error(
-                "MongoDB error when trying to store the common analysis structure"
-            )
+        if not store_cas_with_world_snapshot(
+            cas=self.get_cas(), world=self.world, storage=self.storage
+        ):
             return Status.FAILURE
 
         end_timer = default_timer()
         self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
         return Status.SUCCESS
+
+
+# %% CAS and world storage
+
+
+def store_cas_with_world_snapshot(*, cas: CAS, world: World, storage: Storage) -> bool:
+    """Persist the CAS and a snapshot of the world in MongoDB."""
+    persist_cas = copy.deepcopy(cas)
+
+    flat_cas = storage.generate_dict_from_real_cas(cas=persist_cas)
+    flat_cas["view_ids"] = {}
+
+    snapshot = WorldModelSnapshot(
+        modifications=list(world.get_world_model_manager().model_modification_blocks),
+        ids=list(world.state.keys()),
+        states=list(world.state.positions),
+    )
+
+    payload = snapshot.to_json()
+    json_str = json.dumps(payload)
+    flat_cas[StorageDocumentField.WORLD] = json_str
+
+    # step 1: persist each view
+    storage.store_views_in_mongo(cas_dict=flat_cas)
+
+    # step 2: persist cas and pointers to each view
+    del flat_cas["views"]
+    result = storage.store_cas_dict(cas_dict=flat_cas)
+    if not result.acknowledged:
+        logging.getLogger(__name__).error(
+            "MongoDB error when trying to store the common analysis structure"
+        )
+        return False
+
+    return True

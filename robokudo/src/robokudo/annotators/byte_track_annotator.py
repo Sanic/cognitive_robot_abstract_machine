@@ -23,21 +23,17 @@ from robokudo.types.annotation import Classification
 from robokudo.types.scene import ObjectHypothesis
 
 if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as npt
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass(kw_only=True, eq=False)
-class ByteTrackAnnotator(BaseAnnotator):
+class ByteTrackTracking:
     """
-    A ByteTrack annotator that tracks detected objects across pipeline ticks.
-
-    The annotator is capable of utilizing:
-
-    * ObjectHypothesis ROI
-    * ObjectHypothesis ROI + Mask
-    * ObjectHypothesis ROI + Mask + Classification annotation
+    Track detections across frames and display their track identifiers.
     """
 
     tracker: ByteTrackTracker = field(init=False, repr=False)
@@ -82,8 +78,10 @@ class ByteTrackAnnotator(BaseAnnotator):
             sv.TraceAnnotator(color_lookup=sv.ColorLookup.TRACK),
         ]
 
-    def update(self) -> Status:
-        cas = self.get_cas()
+    def update_tracks(self, *, output: AnnotatorOutputStruct, cas: CAS) -> bool:
+        """
+        Update tracks from CAS detections and reset when recorded time moves backward.
+        """
         observation = cas.require_camera_observation()
 
         timestamp_nanoseconds = observation.timestamp_nanoseconds
@@ -100,7 +98,7 @@ class ByteTrackAnnotator(BaseAnnotator):
             logger.debug(
                 f"{len(object_hypotheses)} object hypothesis found, nothing to do."
             )
-            return Status.SUCCESS
+            return True
 
         rois_xyxy = np.array(
             [
@@ -167,19 +165,29 @@ class ByteTrackAnnotator(BaseAnnotator):
         detections = sv.Detections(**detections)
         tracked_detections = self.tracker.update(detections)
 
-        self.visualize(tracked_detections=tracked_detections)
+        self.visualize(output=output, cas=cas, tracked_detections=tracked_detections)
 
-        return Status.SUCCESS
+        return True
 
-    def visualize(self, *, tracked_detections: sv.Detections) -> None:
+    def visualize(
+        self,
+        *,
+        output: AnnotatorOutputStruct | None = None,
+        cas: CAS | None = None,
+        tracked_detections: sv.Detections,
+    ) -> None:
         """
         Visualize the tracked detections and set the resulting image in the annotator
         output struct.
 
         :param tracked_detections: The tracked detections to visualize.
         """
+        if output is None:
+            output = self.get_annotator_output_struct()
+        if cas is None:
+            cas = self.get_cas()
         vis_image: npt.NDArray[np.uint8] = copy.deepcopy(
-            self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
+            cas.get(view_name=CASViews.COLOR_IMAGE)
         )
 
         if (
@@ -203,4 +211,26 @@ class ByteTrackAnnotator(BaseAnnotator):
                 scene=vis_image, detections=tracked_detections, labels=labels
             )
 
-        self.get_annotator_output_struct().set_image(img=vis_image)
+        output.set_image(img=vis_image)
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class ByteTrackAnnotator(ByteTrackTracking, BaseAnnotator):
+    """
+    Track detections in the behavior tree's CAS.
+    """
+
+    def update(self) -> Status:
+        """
+        Track detections at :meth:`BaseAnnotator.update`.
+        """
+        return (
+            Status.SUCCESS
+            if self.update_tracks(
+                output=self.get_annotator_output_struct(), cas=self.get_cas()
+            )
+            else Status.FAILURE
+        )

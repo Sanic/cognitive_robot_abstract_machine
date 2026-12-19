@@ -213,3 +213,24 @@ class QueryServerNotStarted(RoboKudoError, RuntimeError):
             "set the annotator up or initialise it before ticking it, as a behaviour "
             "tree does when it runs the annotator."
         )
+
+
+# %% Region filtering
+
+
+@dataclass(kw_only=True)
+class RequestedRegionMissing(RoboKudoError, LookupError):
+    """
+    Raised when a query selects a region outside the perceptual world.
+    """
+
+    region_name: str
+    """
+    Region requested by the query.
+    """
+
+    def error_message(self) -> str:
+        return f"The world has no requested region {self.region_name!r}."
+
+    def suggest_correction(self) -> str:
+        return "Choose a region present in the perception world."

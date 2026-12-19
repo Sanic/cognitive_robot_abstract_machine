@@ -29,6 +29,8 @@ from robokudo.types.annotation import Classification
 from robokudo.types.scene import ObjectHypothesis
 
 if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as npt
 
 logger = logging.getLogger(__name__)
@@ -94,15 +96,8 @@ class ZeroShotClassificationDescriptor(
 
 
 @dataclass(kw_only=True, init=False, eq=False)
-class ZeroShotClassificationAnnotator(
-    ThreadedAnnotator[ZeroShotClassificationDescriptorType],
-    Generic[ZeroShotClassificationDescriptorType],
-    ABC,
-):
-    """
-    Classifies the whole image or each object hypothesis against a freely chosen
-    vocabulary of class names, without training on those classes.
-    """
+class ZeroShotClassification(ABC):
+    """Classify a full image or its hypotheses against a free vocabulary."""
 
     @classproperty
     def visualization_font(cls) -> int:
@@ -129,17 +124,23 @@ class ZeroShotClassificationAnnotator(
         """
         return Image.fromarray(cv2.cvtColor(color_image, cv2.COLOR_BGR2RGB))
 
-    def _analyze_scene(self, *, color_image: npt.NDArray[np.uint8]) -> Status:
+    def _analyze_scene(
+        self,
+        *,
+        output: AnnotatorOutputStruct,
+        cas: CAS,
+        color_image: npt.NDArray[np.uint8],
+    ) -> bool:
         """
         Analyze the entire color image.
 
         :param color_image: The color image to analyze.
-        :return: The py_trees status.
+        :return: Whether analysis completed.
         """
         classifications = self.classify(
             images=[self._rgb_image(color_image=color_image)]
         )[0]
-        self.get_cas().annotations.extend(classifications)
+        cas.annotations.extend(classifications)
 
         visualization_img = color_image.copy()
 
@@ -163,31 +164,35 @@ class ZeroShotClassificationAnnotator(
                 f"confidence\t {classification.confidence:.4f}"
             )
 
-        self.get_annotator_output_struct().set_image(img=visualization_img)
-        return Status.SUCCESS
+        output.set_image(img=visualization_img)
+        return True
 
     def _analyze_object_hypotheses(
-        self, *, color_image: npt.NDArray[np.uint8]
-    ) -> Status:
+        self,
+        *,
+        output: AnnotatorOutputStruct,
+        cas: CAS,
+        color_image: npt.NDArray[np.uint8],
+    ) -> bool:
         """
         Analyze the object hypothesis using the given color image.
 
         :param color_image: The color image to use for analyzation.
-        :return: The py_trees status.
+        :return: Whether analysis completed.
         """
-        ohs: list[ObjectHypothesis] = self.get_cas().filter_annotations_by_type(
+        ohs: list[ObjectHypothesis] = cas.filter_annotations_by_type(
             type_to_include=ObjectHypothesis
         )
         if len(ohs) == 0:
             logger.info("Found 0 object hypotheses to analyze")
-            return Status.SUCCESS
+            return True
 
         if self.descriptor.parameters.filter_function is not None:
             ohs = list(filter(self.descriptor.parameters.filter_function, ohs))
 
             if len(ohs) == 0:
                 logger.info("All object hypotheses were filtered out")
-                return Status.SUCCESS
+                return True
 
         # Create per-object image crop
         rgb_image = self._rgb_image(color_image=color_image)
@@ -229,30 +234,44 @@ class ZeroShotClassificationAnnotator(
                     f"with confidence {classification.confidence:.4f}"
                 )
 
-        self.get_annotator_output_struct().set_image(img=visualization_img)
-        return Status.SUCCESS
+        output.set_image(img=visualization_img)
+        return True
+
+    def classify_image_content(
+        self, *, output: AnnotatorOutputStruct, cas: CAS
+    ) -> bool:
+        """Classify the CAS image or its object regions according to the analysis scope."""
+        analysis_scope = self.descriptor.parameters.analysis_scope
+        color_image = cas.get(view_name=CASViews.COLOR_IMAGE).copy()
+        if analysis_scope == CASViews.COLOR_IMAGE:
+            return self._analyze_scene(output=output, cas=cas, color_image=color_image)
+        if analysis_scope == ObjectHypothesis:
+            return self._analyze_object_hypotheses(
+                output=output, cas=cas, color_image=color_image
+            )
+        logger.warning("Unknown zero-shot analysis scope: %s", analysis_scope)
+        return False
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, init=False, eq=False)
+class ZeroShotClassificationAnnotator(
+    ZeroShotClassification,
+    ThreadedAnnotator[ZeroShotClassificationDescriptorType],
+    Generic[ZeroShotClassificationDescriptorType],
+    ABC,
+):
+    """Apply a zero-shot classifier through the behavior-tree lifecycle."""
 
     def compute(self) -> Status:
-        """
-        Classify the color image or its object hypotheses depending on the analysis
-        scope.
-
-        :return: Whether the computation was successfull or not.
-        """
+        """Classify data from the CAS at :meth:`ThreadedAnnotator.compute`."""
         start_time = time.perf_counter()
-        analysis_scope = self.descriptor.parameters.analysis_scope
-
-        color_image = self.get_cas().get(view_name=CASViews.COLOR_IMAGE).copy()
-
-        if analysis_scope == CASViews.COLOR_IMAGE:
-            status = self._analyze_scene(color_image=color_image)
-        elif analysis_scope == ObjectHypothesis:
-            status = self._analyze_object_hypotheses(color_image=color_image)
-        else:
-            self.feedback_message = f"Unknown analysis scope: {analysis_scope}"
-            return Status.FAILURE
-
+        succeeded = self.classify_image_content(
+            output=self.get_annotator_output_struct(), cas=self.get_cas()
+        )
         self.feedback_message = (
             f"Processing took {time.perf_counter() - start_time:.2f}s"
         )
-        return status
+        return Status.SUCCESS if succeeded else Status.FAILURE

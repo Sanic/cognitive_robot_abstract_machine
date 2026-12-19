@@ -49,6 +49,8 @@ from robokudo.utils.o3d_helper import (
 )
 
 if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as npt
     from semantic_digital_twin.datastructures.camera_model import PinholeCameraModel
     from ultralytics.engine.results import Results
@@ -251,20 +253,19 @@ class HumanAndPoseDescriptor(AnnotatorDescriptor[HumanAndPoseParameters]):
 
 
 @dataclass(kw_only=True, eq=False)
-class HumanAndPoseAnnotator(ThreadedAnnotator[HumanAndPoseDescriptor]):
-    """
-    Detects humans with a YOLO pose model and annotates them with their keypoints.
-    """
+class HumanPoseModel:
+    """Detect humans and annotate their keypoints using the configured pose model."""
+
+    descriptor: HumanAndPoseDescriptor = field(
+        default_factory=HumanAndPoseDescriptor, repr=False
+    )
+    """Model configuration shared by both execution backends."""
 
     model: YOLO | None = field(default=None, init=False, repr=False)
     """The YOLO pose model, loaded during setup."""
 
-    def setup(self, **kwargs: Any) -> bool:
-        """
-        Extends :meth:`ThreadedAnnotator.setup` by loading the pose model from
-        :attr:`HumanAndPoseParameters.models_directory`, creating that directory if it
-        does not exist, and, if configured, warming the model up.
-        """
+    def prepare_model(self) -> None:
+        """Load the model and its configured inference resources."""
         parameters = self.descriptor.parameters
         parameters.models_directory.mkdir(parents=True, exist_ok=True)
         self.model = YOLO(
@@ -272,7 +273,6 @@ class HumanAndPoseAnnotator(ThreadedAnnotator[HumanAndPoseDescriptor]):
         )
         if parameters.warmup_annotator:
             self._predict(image=np.zeros(parameters.warmup_image_shape, dtype=np.uint8))
-        return super().setup(**kwargs)
 
     def _predict(self, *, image: npt.NDArray[np.uint8]) -> Results:
         """
@@ -292,38 +292,31 @@ class HumanAndPoseAnnotator(ThreadedAnnotator[HumanAndPoseDescriptor]):
             verbose=False,
         )[0]
 
-    @record_time
-    def compute(self) -> Status:
-        """
-        Detect humans in the color image of the CAS and add one human hypothesis with
-        its keypoints per detection to the CAS.
-
-        :return: :attr:`Status.SUCCESS` once the hypotheses are added.
-        :raises NotAPoseModelException: If the model reports no keypoints for a
-            detection.
-        """
+    def annotate_human_poses(self, *, output: AnnotatorOutputStruct, cas: CAS) -> bool:
+        """Detect humans and annotate their keypoints using the configured pose model."""
         parameters = self.descriptor.parameters
-        depth_frame = self._depth_frame() if parameters.global_with_depth else None
-        result = self._predict(image=self.get_cas().get(view_name=CASViews.COLOR_IMAGE))
+        depth_frame = (
+            self._depth_frame(cas=cas) if parameters.global_with_depth else None
+        )
+        result = self._predict(image=cas.get(view_name=CASViews.COLOR_IMAGE))
 
         hypotheses = [
             self._hypothesis(result=result, index=index, depth_frame=depth_frame)
             for index in range(len(result.boxes))
         ]
-        self.get_cas().annotations.extend(hypotheses)
+        cas.annotations.extend(hypotheses)
 
         if parameters.global_with_visualization:
-            self._visualize(result=result, hypotheses=hypotheses)
-        return Status.SUCCESS
+            self._visualize(output=output, result=result, hypotheses=hypotheses)
+        return True
 
-    def _depth_frame(self) -> DepthFrame:
+    def _depth_frame(self, *, cas: CAS) -> DepthFrame:
         """
         Collect the depth measurements of the CAS and scale the color image and the
         camera model to the depth image resolution.
 
         :return: The depth measurements of the CAS with the matching color image.
         """
-        cas = self.get_cas()
         color_to_depth_ratio = cas.color_to_depth_ratio
         scaled_color = get_scaled_color_image_for_depth_image(
             cas, cas.get(view_name=CASViews.COLOR_IMAGE)
@@ -367,11 +360,11 @@ class HumanAndPoseAnnotator(ThreadedAnnotator[HumanAndPoseDescriptor]):
 
         hypothesis = HumanHypothesis()
         hypothesis.id = index
-        hypothesis.source = self.get_class_name()
+        hypothesis.source = type(self).__name__
         hypothesis.roi.roi = box if keeps_full_box else shrunk_box
         hypothesis.annotations.append(
             Classification(
-                source=self.get_class_name(),
+                source=type(self).__name__,
                 classname=parameters.person_class_name,
                 confidence=float(result.boxes.conf[index]),
             )
@@ -383,7 +376,7 @@ class HumanAndPoseAnnotator(ThreadedAnnotator[HumanAndPoseDescriptor]):
         ]
         hypothesis.annotations.append(
             KeypointAnnotation(
-                source=self.get_class_name(),
+                source=type(self).__name__,
                 keypoints=keypoints,
                 kind=KeypointKind.IMAGE_POSITION,
             )
@@ -397,7 +390,7 @@ class HumanAndPoseAnnotator(ThreadedAnnotator[HumanAndPoseDescriptor]):
         if parameters.shrink_bounding_box is not None and keeps_full_box:
             hypothesis.annotations.append(
                 CloudAnnotation(
-                    source=self.get_class_name(),
+                    source=type(self).__name__,
                     points=depth_frame.box_cloud(
                         box=shrunk_box, depth_truncation=parameters.depth_truncation
                     ),
@@ -406,7 +399,7 @@ class HumanAndPoseAnnotator(ThreadedAnnotator[HumanAndPoseDescriptor]):
         if parameters.generate_clouds_for_keypoints:
             hypothesis.annotations.append(
                 KeypointAnnotation(
-                    source=self.get_class_name(),
+                    source=type(self).__name__,
                     keypoints=self._keypoint_clouds(
                         keypoints=keypoints, depth_frame=depth_frame
                     ),
@@ -463,7 +456,13 @@ class HumanAndPoseAnnotator(ThreadedAnnotator[HumanAndPoseDescriptor]):
             for keypoint in keypoints
         ]
 
-    def _visualize(self, *, result: Results, hypotheses: list[HumanHypothesis]) -> None:
+    def _visualize(
+        self,
+        *,
+        output: AnnotatorOutputStruct,
+        result: Results,
+        hypotheses: list[HumanHypothesis],
+    ) -> None:
         """
         Output the color image with the detections drawn by the model and, if any
         hypothesis has one, the point clouds of the hypotheses merged into one.
@@ -471,13 +470,35 @@ class HumanAndPoseAnnotator(ThreadedAnnotator[HumanAndPoseDescriptor]):
         :param result: The detections of the pose model on the color image.
         :param hypotheses: The human hypotheses made from the detections.
         """
-        self.get_annotator_output_struct().set_image(img=result.plot())
+        output.set_image(img=result.plot())
         clouds = [
             hypothesis.points
             for hypothesis in hypotheses
             if hypothesis.points is not None
         ]
         if len(clouds) > 0:
-            self.get_annotator_output_struct().set_geometries(
-                geometries=concatenate_clouds(clouds)
+            output.set_geometries(geometries=concatenate_clouds(clouds))
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class HumanAndPoseAnnotator(HumanPoseModel, ThreadedAnnotator[HumanAndPoseDescriptor]):
+    """Run the HumanPoseModel on the image in the behavior tree's CAS."""
+
+    def setup(self, **kwargs: Any) -> bool:
+        """Load models at :meth:`ThreadedAnnotator.setup`."""
+        self.prepare_model()
+        return super().setup(**kwargs)
+
+    @record_time
+    def compute(self) -> Status:
+        """Record detections in the CAS at :meth:`ThreadedAnnotator.compute`."""
+        return (
+            Status.SUCCESS
+            if self.annotate_human_poses(
+                output=self.get_annotator_output_struct(), cas=self.get_cas()
             )
+            else Status.FAILURE
+        )

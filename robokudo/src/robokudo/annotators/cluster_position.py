@@ -24,6 +24,8 @@ The module uses:
 # %% Imports
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass, field
 from timeit import default_timer
 
@@ -36,6 +38,12 @@ from robokudo.cas import CAS, CASViews
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
 from robokudo.types import annotation, scene
+from typing_extensions import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+
+logger = logging.getLogger(__name__)
 
 # %% ClusterPosition parameters
 
@@ -68,34 +76,21 @@ class ClusterPositionDescriptor(AnnotatorDescriptor[ClusterPositionParameters]):
 
 
 @dataclass(kw_only=True, eq=False)
-class ClusterPositionAnnotator(BaseAnnotator[ClusterPositionDescriptor]):
-    """
-    3D position estimation for object hypotheses.
+class ClusterCentroidEstimation:
+    """Find and visualize the centroids of the CAS hypotheses."""
 
-    This annotator:
+    descriptor: ClusterPositionDescriptor = field(
+        default_factory=ClusterPositionDescriptor, repr=False
+    )
+    """Effective configuration shared by the two execution backends."""
 
-    * Calculates 3D positions from point clouds
-    * Supports multiple analysis scopes
-    * Computes centroids
-    * Creates position annotations
-    * Generates visualization markers
+    def estimate_centroids(self, *, output: AnnotatorOutputStruct, cas: CAS) -> bool:
+        """Find and visualize the centroids of the CAS hypotheses."""
 
-    .. note::
-       Can process either ObjectHypothesis or CloudAnnotation data.
-    """
-
-    def update(self) -> Status:
-        """
-        Annotate and visualize centroids of nonempty object point clouds.
-
-        :return: SUCCESS after processing.
-        """
-        start_timer = default_timer()
-
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
+        cloud = cas.get(view_name=CASViews.CLOUD)
         centroids_to_visualize: list[open3d.geometry.TriangleMesh] = []
 
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
+        object_hypotheses = cas.filter_annotations_by_type(
             type_to_include=scene.ObjectHypothesis
         )
 
@@ -111,7 +106,7 @@ class ClusterPositionAnnotator(BaseAnnotator[ClusterPositionDescriptor]):
                     )
                 )
                 if len(cloud_annotations) == 0:
-                    self.rk_logger.warning(
+                    logger.warning(
                         "CloudAnnotation mode, but no CloudAnnotation found on object"
                     )
                     continue
@@ -137,13 +132,9 @@ class ClusterPositionAnnotator(BaseAnnotator[ClusterPositionDescriptor]):
         ]
         visualization_geometries.extend(centroids_to_visualize)
 
-        self.get_annotator_output_struct().set_geometries(
-            geometries=visualization_geometries
-        )
+        output.set_geometries(geometries=visualization_geometries)
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+        return True
 
     def position_annotation_from_centroid(
         self, *, centroid: list[float]
@@ -155,7 +146,7 @@ class ClusterPositionAnnotator(BaseAnnotator[ClusterPositionDescriptor]):
         :return: Position annotation with centroid as translation
         """
         position = annotation.PositionAnnotation()
-        position.source = self.get_class_name()
+        position.source = type(self).__name__
         position.translation = centroid
         return position
 
@@ -179,3 +170,24 @@ class ClusterPositionAnnotator(BaseAnnotator[ClusterPositionDescriptor]):
         centroid_sphere.paint_uniform_color([255, 0, 0])
         centroid_sphere.translate(centroid)
         centroids_to_visualize.append(centroid_sphere)
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class ClusterPositionAnnotator(
+    ClusterCentroidEstimation, BaseAnnotator[ClusterPositionDescriptor]
+):
+    """Find and visualize the centroids of the CAS hypotheses."""
+
+    def update(self) -> Status:
+        """Record centroids for the CAS hypotheses."""
+        start_timer = default_timer()
+        succeeded = self.estimate_centroids(
+            output=self.get_annotator_output_struct(), cas=self.get_cas()
+        )
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE
