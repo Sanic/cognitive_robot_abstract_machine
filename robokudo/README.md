@@ -60,6 +60,39 @@ In the OpenCV window, use Left and Right (or `p`/`n`, `j`/`k`) to choose between
 annotators. Other keys go to the annotator on screen: `1` and `2` switch the image
 preprocessor between its color and depth image.
 
+To replay the Kinect bag from the RoboKudo tutorials, start playback in a
+separate terminal. Leave it running while you try the default demo or the
+query demo.
+
+```bash
+ros2 bag play ~/bags/test --loop
+```
+
+To run tabletop perception on demand, start the query demo and send a goal
+while the camera is publishing or the bag is playing.
+
+```bash
+python -m robokudo.scripts.statechart_main _ae statechart_query_demo _headless
+```
+
+```bash
+ros2 action send_goal /robokudo/query robokudo_msgs/action/Query '{}' --feedback
+```
+
+Including a `QueryAnnotator` in the analysis engine automatically enables
+`/robokudo/query` in `statechart_main`. All query annotators in the chart must
+share one `PerceptionQueries` instance. If you construct a `PerceptionExecutor`
+directly, include `QueryExecutorExtension()` in its extensions to register
+cancellation monitors. The extension discovers queries during compilation.
+Only the standalone process starts the ROS action server.
+
+The query demo waits for a goal before reading a frame and attaches the request
+to the new CAS. In continuous mode, a failed pass aborts the goal on reset and
+the demo waits for another goal. In manual mode, that notification can wait
+until you restart the pipeline. Shutdown resolves active and queued goals.
+The demo shares its ROS action name with the behavior-tree query engines, so
+run one query server under that name at a time.
+
 If no world server answers within `_world_discovery_timeout` seconds (default 2),
 RoboKudo creates its own world and shows it in RViz under the `robokudo/` frame prefix
 once the world has a root. Otherwise it joins the served world.

@@ -153,3 +153,16 @@ class StatechartProcessRunUnavailable(RoboKudoError, RuntimeError):
 
     def suggest_correction(self) -> str:
         return "Start the process before running it. Close any previous run first."
+
+
+@dataclass(kw_only=True)
+class MultipleStatechartQueryQueues(RoboKudoError, ValueError):
+    """
+    Raised when a single ROS action would have to route to multiple queues.
+    """
+
+    def error_message(self) -> str:
+        return "The statechart declares more than one query request queue."
+
+    def suggest_correction(self) -> str:
+        return "Share one PerceptionQueries instance across the query annotators."
