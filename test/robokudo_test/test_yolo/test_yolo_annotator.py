@@ -618,3 +618,26 @@ def test_native_yolo_reuses_one_model_across_recorded_passes(
         ]
     finally:
         executor.finish_run()
+
+
+def test_native_yolo_projects_depth_mask_from_supplied_cas(
+    *, model_loader: MockModelLoader, scene: CupScene
+) -> None:
+    """
+    A statechart uses the invocation's CAS to scale the mask back to color pixels.
+    """
+    descriptor = _depth_descriptor(scene)
+    camera = scene.annotator_in_pipeline(
+        descriptor=descriptor, color_to_depth_ratio=0.5
+    )
+    node = StatechartYoloAnnotator(descriptor=descriptor)
+    node.prepare_model()
+    assert node.annotate(
+        cas=camera.get_cas(), visualization_output=camera.get_annotator_output_struct()
+    )
+    hypothesis = _only_hypothesis(camera)
+    left, top, right, bottom = scene.cup_corners()
+    expected = np.full(
+        (bottom - top, right - left), node.mask_foreground, dtype=np.uint8
+    )
+    np.testing.assert_array_equal(hypothesis.roi.mask, expected)

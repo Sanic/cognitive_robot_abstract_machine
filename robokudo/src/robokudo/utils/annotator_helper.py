@@ -260,23 +260,19 @@ def get_color_image(annotator: BaseAnnotator) -> npt.NDArray:
 
 def resize_mask(annotator: BaseAnnotator, mask: npt.NDArray) -> npt.NDArray:
     """
-    Resize mask to match color image resolution.
-
-    The mask is potentially created after the input image has been scaled down (see
-    get_scaled_color_image_for_depth_image, we usually scale the RGB down). If that's
-    the case, we have to bring it back to the original resolution. This method checks
-    some usual error cases and decides if we need to resize at all.
-
-    :param annotator: Annotator containing resolution info
-    :param mask: A binary image.
-    :return: The mask scaled back by the color-to-depth ratio.
+    Scale a depth mask to color resolution using the behavior tree's current CAS.
     """
     if not annotator.descriptor.parameters.global_with_depth:
-        # nothing to do
         return mask
+    return resize_mask_to_color_image(cas=annotator.get_cas(), mask=mask)
 
-    color_to_depth_ratio = annotator.get_cas().color_to_depth_ratio
 
+def resize_mask_to_color_image(*, cas: CAS, mask: npt.NDArray) -> npt.NDArray:
+    """
+    Scale a depth mask to the color resolution of the supplied CAS without blending
+    labels.
+    """
+    color_to_depth_ratio = cas.color_to_depth_ratio
     if color_to_depth_ratio is None:
         raise ColorToDepthRatioMissing(operation="resize mask")
 

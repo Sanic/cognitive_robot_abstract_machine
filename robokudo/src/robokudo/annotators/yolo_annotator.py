@@ -41,7 +41,7 @@ from robokudo.types.cv import Rect
 from robokudo.types.scene import HumanHypothesis, ObjectHypothesis
 from robokudo.utils.annotator_helper import (
     draw_bounding_boxes_from_object_hypotheses,
-    resize_mask,
+    resize_mask_to_color_image,
 )
 from robokudo.utils.comparators import RoiComparator
 from robokudo.utils.cv_helper import crop_image, get_scaled_color_image_for_depth_image
@@ -443,7 +443,9 @@ class YoloDetectionModel:
                 cas=cas, detection_mask=detection_mask, detection_image=detection_image
             )
         hypothesis.roi.mask = crop_image(
-            resize_mask(self, detection_mask),
+            resize_mask_to_color_image(cas=cas, mask=detection_mask)
+            if self.descriptor.parameters.global_with_depth
+            else detection_mask,
             (region.pos.x, region.pos.y),
             (region.width, region.height),
         )
