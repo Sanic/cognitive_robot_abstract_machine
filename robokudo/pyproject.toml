@@ -67,6 +67,7 @@ workspace = [
 ]
 
 [project.optional-dependencies]
+rfdetr = ["rfdetr>=1.13.2,<2"]
 dev = [
     "pytest>=7.0.0,<8.0.0",
     "torch",
