@@ -25,9 +25,14 @@ from dataclasses import dataclass, field
 from py_trees.common import Status
 from typing_extensions import Callable
 
+from typing_extensions import TYPE_CHECKING
+
 from robokudo.annotators.core import BaseAnnotator
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
+
+if TYPE_CHECKING:
+    from robokudo.cas import CAS
 
 # %% Filter parameters
 
@@ -70,30 +75,31 @@ class FilterAnnotator(BaseAnnotator[FilterDescriptor]):
     """
 
     def update(self) -> Status:
-        """
-        Apply the filter function to current annotations.
+        """Keep annotations that satisfy the configured predicate."""
+        succeeded = filter_annotations(
+            cas=self.get_cas(),
+            parameters=self.descriptor.parameters,
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE
 
-        The filter function is applied to each annotation with the configured
-        arguments. Only annotations that pass the filter are kept.
 
-        :return: SUCCESS status
-        """
-        function = self.descriptor.parameters.function
+# %% Frame processing
 
-        if function:
-            function_arguments = self.descriptor.parameters.function_arguments or []
-            function_keyword_arguments = (
-                self.descriptor.parameters.function_keyword_arguments or {}
-            )
 
-            temporary_annotations = self.get_cas().annotations
-            temporary_annotations = [
-                annotation
-                for annotation in temporary_annotations
-                if function(
-                    annotation, *function_arguments, **function_keyword_arguments
-                )
-            ]
-            self.get_cas().annotations = temporary_annotations
+def filter_annotations(*, cas: CAS, parameters: FilterParameters) -> bool:
+    """Keep annotations that satisfy the configured predicate."""
+    function = parameters.function
 
-        return Status.SUCCESS
+    if function:
+        function_arguments = parameters.function_arguments or []
+        function_keyword_arguments = parameters.function_keyword_arguments or {}
+
+        temporary_annotations = cas.annotations
+        temporary_annotations = [
+            annotation
+            for annotation in temporary_annotations
+            if function(annotation, *function_arguments, **function_keyword_arguments)
+        ]
+        cas.annotations = temporary_annotations
+
+    return True

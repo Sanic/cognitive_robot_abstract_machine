@@ -14,7 +14,7 @@ import cv2
 import numpy
 import py_trees
 import torch
-from krrood_image.color import Color, NamedColor
+from krrood_image.color import NamedColor
 from transformers import Owlv2ForObjectDetection, Owlv2Processor
 from typing_extensions import TYPE_CHECKING
 from ultralytics import SAM as SegmentAnythingModel
@@ -32,6 +32,8 @@ from robokudo.types.scene import ObjectHypothesis
 from robokudo.utils.error_handling import catch_and_raise_to_blackboard
 
 if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as numpy_typing
 
 logger = logging.getLogger(__name__)
@@ -145,12 +147,13 @@ class OpenVocabularyObjectDetectionDescriptor(
 
 
 @dataclass(kw_only=True, eq=False)
-class OpenVocabularyObjectDetectionAnnotator(
-    robokudo.annotators.core.ThreadedAnnotator[OpenVocabularyObjectDetectionDescriptor]
-):
-    """
-    Detect configured text classes and optionally segment their image regions.
-    """
+class OpenVocabularyDetectionModel:
+    """Detect text-specified classes and refine their image regions."""
+
+    descriptor: OpenVocabularyObjectDetectionDescriptor = field(
+        default_factory=OpenVocabularyObjectDetectionDescriptor, repr=False
+    )
+    """Model configuration shared by both execution backends."""
 
     classes: list[str] = field(init=False)
     """
@@ -174,11 +177,8 @@ class OpenVocabularyObjectDetectionAnnotator(
     Segmentation model when precision mode is enabled.
     """
 
-    def __post_init__(self) -> None:
-        """
-        Load configured models after :meth:`robokudo.annotators.core.BaseAnnotator.__post_init__`.
-        """
-        super().__post_init__()
+    def prepare_model(self) -> None:
+        """Load the configured text-conditioned detector and optional segmenter."""
         self.classes = self.descriptor.parameters.classes
         self.model = Owlv2ForObjectDetection.from_pretrained(
             self.descriptor.parameters.detection_model
@@ -191,23 +191,18 @@ class OpenVocabularyObjectDetectionAnnotator(
                 self.descriptor.parameters.segment_anything_model_path
             )
 
-    @catch_and_raise_to_blackboard
-    def compute(self) -> py_trees.common.Status:
-        """
-        Main method: Detect objects based on configured classes and update the visualization.
-
-        :return: ``py_trees.common.Status.SUCCESS`` after processing the color image.
-        """
-        start_timer = default_timer()
-        image = self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
+    def annotate_text_detections(
+        self, *, output: AnnotatorOutputStruct, cas: CAS
+    ) -> bool:
+        """Detect text-specified classes and refine their image regions."""
+        image = cas.get(view_name=CASViews.COLOR_IMAGE)
         object_hypotheses = self.detect_objects(image=image)
         visualization = self.visualize_objects(
             image=image, object_hypotheses=object_hypotheses
         )
-        self.get_cas().annotations.extend(object_hypotheses)
-        self.get_annotator_output_struct().set_image(img=visualization)
-        self.feedback_message = f"Processing took {default_timer() - start_timer:.4f}s"
-        return py_trees.common.Status.SUCCESS
+        cas.annotations.extend(object_hypotheses)
+        output.set_image(img=visualization)
+        return True
 
     def detect_objects(
         self, *, image: numpy_typing.NDArray[numpy.uint8]
@@ -265,7 +260,7 @@ class OpenVocabularyObjectDetectionAnnotator(
             object_hypothesis.annotations.append(
                 robokudo.types.annotation.Classification(
                     classname=self.classes[label],
-                    source=self.get_class_name(),
+                    source=type(self).__name__,
                     confidence=confidence,
                 )
             )
@@ -349,3 +344,33 @@ class OpenVocabularyObjectDetectionAnnotator(
                 mask_colors[index % len(mask_colors)]
             )
         return visualization
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class OpenVocabularyObjectDetectionAnnotator(
+    OpenVocabularyDetectionModel,
+    robokudo.annotators.core.ThreadedAnnotator[OpenVocabularyObjectDetectionDescriptor],
+):
+    """Run the OpenVocabularyDetectionModel on the image in the behavior tree's CAS."""
+
+    def __post_init__(self) -> None:
+        """Load models after :meth:`BaseAnnotator.__post_init__`."""
+        super().__post_init__()
+        self.prepare_model()
+
+    @catch_and_raise_to_blackboard
+    def compute(self) -> py_trees.common.Status:
+        """Record detections in the CAS at :meth:`ThreadedAnnotator.compute`."""
+        start_timer = default_timer()
+        succeeded = self.annotate_text_detections(
+            output=self.get_annotator_output_struct(), cas=self.get_cas()
+        )
+        self.feedback_message = f"Processing took {default_timer() - start_timer:.4f}s"
+        return (
+            py_trees.common.Status.SUCCESS
+            if succeeded
+            else py_trees.common.Status.FAILURE
+        )

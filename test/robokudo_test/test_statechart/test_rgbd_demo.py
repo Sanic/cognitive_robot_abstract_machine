@@ -26,7 +26,6 @@ from robokudo.descriptors.camera_configs.config_filereader_playback import (
 )
 from robokudo.io.file_reader_interface import RGBDFileReaderInterface
 from robokudo.statechart.perception_context import (
-    PerceptionContext,
     PerceptionVisualizationContext,
 )
 from robokudo.types.annotation import Plane
@@ -37,7 +36,6 @@ from ._annotator_mimics import compile_perception_executor
 
 if TYPE_CHECKING:
     from pathlib import Path
-    from collections.abc import Iterator
 
     from rclpy.node import Node
     from robokudo.statechart.nodes import PerceptionPipeline
@@ -45,20 +43,6 @@ if TYPE_CHECKING:
     from robokudo.annotators.outputs import AnnotatorOutputPerPipelineMap
 
 # %% Recorded input parity
-
-
-@pytest.fixture
-def context() -> Iterator[StatechartContext]:
-    """
-    Provide a paced context and release the demo camera after the pass.
-    """
-    context = StatechartContext(world=world_with_a_head_camera(), tick_duration=1 / 30)
-    perception = PerceptionContext()
-    context.add_extension(extension=perception)
-    try:
-        yield context
-    finally:
-        perception.close_cameras()
 
 
 def build_recorded_demo(

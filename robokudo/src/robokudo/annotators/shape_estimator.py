@@ -15,7 +15,7 @@ import numpy as np
 import open3d as o3d
 
 from py_trees.common import Status
-from typing_extensions import Any
+from typing_extensions import TYPE_CHECKING, Any
 
 from robokudo.annotators.core import ThreadedAnnotator
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
@@ -42,6 +42,10 @@ from robokudo.utils.shape_fitting import (
     refit_cylinder_with_fixed_axis,
     select_best_shape,
 )
+
+if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
 
 logger = logging.getLogger(__name__)
 
@@ -206,16 +210,17 @@ class ShapeEstimatorDescriptor(AnnotatorDescriptor[ShapeEstimatorParameters]):
 
 
 @dataclass(kw_only=True, eq=False)
-class ShapeEstimatorAnnotator(ThreadedAnnotator[ShapeEstimatorDescriptor]):
-    """
-    Fit enabled sphere, cylinder, and cuboid models to each object point cloud.
-    Annotate the selected fit and display its geometry subject to configured size,
-    inlier, and stabilization constraints.
-    """
+class ObjectShapeEstimation:
+    """Fit geometric shapes to the object hypotheses in the CAS."""
 
-    def compute(self) -> Status:
-        """Estimate shapes and publish annotations and 3D visualizations."""
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
+    descriptor: ShapeEstimatorDescriptor = field(
+        default_factory=ShapeEstimatorDescriptor, repr=False
+    )
+    """Effective configuration shared by the two execution backends."""
+
+    def fit_shapes(self, *, output: AnnotatorOutputStruct, cas: CAS) -> bool:
+        """Fit geometric shapes to the object hypotheses in the CAS."""
+        object_hypotheses = cas.filter_annotations_by_type(
             type_to_include=ObjectHypothesis
         )
 
@@ -237,15 +242,14 @@ class ShapeEstimatorAnnotator(ThreadedAnnotator[ShapeEstimatorDescriptor]):
             updated_object_hypotheses += 1
 
         if len(visual_geometries) > 0:
-            self.get_annotator_output_struct().set_geometries(
-                geometries=visual_geometries
-            )
+            output.set_geometries(geometries=visual_geometries)
 
-        self.feedback_message = (
-            f"Estimated shapes for {updated_object_hypotheses}/"
-            f"{total_object_hypotheses} object hypotheses."
+        logger.info(
+            "Estimated shapes for %d/%d object hypotheses.",
+            updated_object_hypotheses,
+            total_object_hypotheses,
         )
-        return Status.SUCCESS
+        return True
 
     def _estimate_shape_for_object_hypothesis(
         self,
@@ -286,7 +290,7 @@ class ShapeEstimatorAnnotator(ThreadedAnnotator[ShapeEstimatorDescriptor]):
         )
 
         shape_annotation = best_fit_adapter.to_annotation(fit_result=best_fit)
-        shape_annotation.source = self.get_class_name()
+        shape_annotation.source = type(self).__name__
         shape_annotation.inliers = inlier_indices_in_original_object_cloud
         visual_geometries = self._create_visualization_geometries(
             object_hypothesis=object_hypothesis,
@@ -1047,3 +1051,20 @@ class ShapeEstimatorAnnotator(ThreadedAnnotator[ShapeEstimatorDescriptor]):
             f"{self.name} selected {object_name}: "
             f"{adapter_for_fit(fit_result).summary(fit_result=fit_result)}"
         )
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class ShapeEstimatorAnnotator(
+    ObjectShapeEstimation, ThreadedAnnotator[ShapeEstimatorDescriptor]
+):
+    """Fit geometric shapes to the object hypotheses in the CAS."""
+
+    def compute(self) -> Status:
+        """Record fitted shapes for the CAS hypotheses."""
+        succeeded = self.fit_shapes(
+            output=self.get_annotator_output_struct(), cas=self.get_cas()
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE

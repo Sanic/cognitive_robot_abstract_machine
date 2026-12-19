@@ -29,6 +29,9 @@ from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as npt
 
 
@@ -81,47 +84,62 @@ class BlurAnnotator(BaseAnnotator[BlurDescriptor]):
         :param img: Input image in BGR format
         :return: Blur metric value (higher = sharper)
         """
-        grayscale_image = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        return cv2.Laplacian(grayscale_image, cv2.CV_64F).var()
+        return measure_image_sharpness(img)
 
     def update(self) -> Status:
-        """Update blur detection and visualization.
-
-        Creates visualizations containing:
-
-        * Color image with blur metric overlay
-        * Point cloud data
-
-        :return: SUCCESS if blur is acceptable, FAILURE if above threshold (if configured)
-        """
+        """Measure image sharpness and show it on the color image."""
         start_timer = default_timer()
-
-        cloud = self.get_cas().get(view_name=CASViews.CLOUD)
-        color = self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
-
-        bluriness = self.compute_bluriness(img=color)
-
-        visualization_img = copy.deepcopy(color)
-        font = cv2.FONT_HERSHEY_COMPLEX
-        visualization_img = cv2.putText(
-            visualization_img,
-            f"Bluriness: {bluriness}",
-            (20, 90),
-            font,
-            1,
-            (0, 0, 255),
-            1,
-            2,
+        succeeded = annotate_image_blur(
+            cas=self.get_cas(),
+            output=self.get_annotator_output_struct(),
+            measure_sharpness=lambda image: self.compute_bluriness(img=image),
         )
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE
 
-        # 3D Visualization
-        vis_geometries = [
-            {"name": "Cloud", "geometry": cloud},
-        ]
 
-        self.get_annotator_output_struct().set_geometries(geometries=vis_geometries)
-        self.get_annotator_output_struct().set_image(img=visualization_img)
+# %% Frame processing
 
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+
+def measure_image_sharpness(image: npt.NDArray) -> float:
+    """Measure sharpness as Laplacian variance on a grayscale image."""
+    grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    return cv2.Laplacian(grayscale, cv2.CV_64F).var()
+
+
+def annotate_image_blur(
+    *,
+    cas: CAS,
+    output: AnnotatorOutputStruct,
+    measure_sharpness: Callable[[npt.NDArray], float],
+) -> bool:
+    """Measure image sharpness and show it on the color image."""
+    cloud = cas.get(view_name=CASViews.CLOUD)
+    color = cas.get(view_name=CASViews.COLOR_IMAGE)
+
+    bluriness = measure_sharpness(color)
+
+    visualization_img = copy.deepcopy(color)
+    font = cv2.FONT_HERSHEY_COMPLEX
+    visualization_img = cv2.putText(
+        visualization_img,
+        f"Bluriness: {bluriness}",
+        (20, 90),
+        font,
+        1,
+        (0, 0, 255),
+        1,
+        2,
+    )
+
+    # 3D Visualization
+    vis_geometries = [
+        {"name": "Cloud", "geometry": cloud},
+    ]
+
+    output.set_geometries(geometries=vis_geometries)
+    output.set_image(img=visualization_img)
+
+    return True

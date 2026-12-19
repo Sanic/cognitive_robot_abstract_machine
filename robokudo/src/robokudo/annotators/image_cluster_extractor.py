@@ -28,6 +28,8 @@ from robokudo.utils.cv_helper import get_scaled_color_image_for_depth_image
 from robokudo.utils.error_handling import catch_and_raise_to_blackboard
 
 if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as npt
     from robokudo_msgs.action import Query
 
@@ -187,21 +189,13 @@ class ImageClusterExtractorDescriptor(
 
 
 @dataclass(kw_only=True, eq=False)
-class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
-    """
-    Extract object clusters from images using color segmentation.
+class ImageColorSegmentation:
+    """Extract object hypotheses using color thresholds and depth."""
 
-    This annotator performs the following steps:
-
-    * Converts RGB image to hue, saturation, and value color space
-    * Applies hue, saturation, and value thresholding based on configured parameters
-    * Detects and filters contours based on size
-    * Generates point clouds from depth data for each contour
-    * Creates ObjectHypothesis annotations with ROIs and masks
-    * Provides visualization of detected clusters
-
-    The hue, saturation, and value thresholds can be adjusted dynamically based on color queries.
-    """
+    descriptor: ImageClusterExtractorDescriptor = field(
+        default_factory=ImageClusterExtractorDescriptor, repr=False
+    )
+    """Effective configuration shared by the two execution backends."""
 
     color: npt.NDArray | None = field(default=None, init=False, repr=False)
     """Color image retained for the current computation."""
@@ -217,7 +211,7 @@ class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
     )
     """Projection model used to create point clouds from depth images."""
 
-    display_mode: ImageClusterExtractor.ViewMode = field(init=False, repr=False)
+    display_mode: ImageColorSegmentation.ViewMode = field(init=False, repr=False)
     """Image representation selected for visualization."""
 
     class ViewMode:
@@ -238,15 +232,17 @@ class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
     def __post_init__(self) -> None:
         """Initialize annotator resources after :meth:`robokudo.annotators.core.BaseAnnotator.__post_init__`."""
         super().__post_init__()
-        self.rk_logger.debug("%s.__init__()" % self.__class__.__name__)
+        logger.debug("%s.__init__()" % self.__class__.__name__)
 
         self.display_mode = self.ViewMode.masked_object
 
-    def adjust_color_bounds_to_query(self) -> None:
+    def adjust_color_bounds_to_query(self, *, cas: CAS | None = None) -> None:
         """Select color bounds matching the first color in the current query."""
-        if CASViews.QUERY not in self.get_cas().views:
+        if cas is None:
+            cas = self.get_cas()
+        if CASViews.QUERY not in cas.views:
             return
-        self.query = self.get_cas().get(view_name=CASViews.QUERY)
+        self.query = cas.get(view_name=CASViews.QUERY)
 
         if not self.query:
             return
@@ -306,25 +302,22 @@ class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
         )
         return cv2.bitwise_or(low, high)
 
-    @catch_and_raise_to_blackboard
-    def update(self) -> Status:
-        """Detect object clusters and publish their annotations and visualization.
-
-        :raises ImageContourMissing: If the color threshold produces no contours.
-        """
-        start_timer = default_timer()
-        resized_color = self._prepare_images()
+    def extract_image_clusters(
+        self, *, output: AnnotatorOutputStruct, cas: CAS
+    ) -> bool:
+        """Extract object hypotheses using color thresholds and depth."""
+        resized_color = self._prepare_images(cas=cas)
         self.hue_saturation_value_image = cv2.cvtColor(
             resized_color, cv2.COLOR_BGR2HSV_FULL
         )
-        self.adjust_color_bounds_to_query()
+        self.adjust_color_bounds_to_query(cas=cas)
         color_mask = self._threshold_color_image(
             minimum_hue_saturation_value=self.descriptor.parameters.minimum_hue_saturation_value,
             maximum_hue_saturation_value=self.descriptor.parameters.maximum_hue_saturation_value,
         )
         contours = self._select_contours(color_mask=color_mask)
         clusters = self._extract_clusters(
-            resized_color=resized_color, contours=contours
+            cas=cas, resized_color=resized_color, contours=contours
         )
         visualization_image = cv2.bitwise_and(
             resized_color, resized_color, mask=color_mask
@@ -338,24 +331,18 @@ class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
             visualization_image=visualization_image,
             object_hypotheses=clusters.object_hypotheses,
         )
-        self.get_annotator_output_struct().set_image(img=visualization_image)
-        self.get_annotator_output_struct().set_geometries(
-            geometries=clusters.point_clouds
-        )
-        self.feedback_message = (
-            f"Processing took {(default_timer() - start_timer):.4f}s"
-        )
-        return Status.SUCCESS
+        output.set_image(img=visualization_image)
+        output.set_geometries(geometries=clusters.point_clouds)
+        return True
 
     # %% Image preparation and contour selection
-    def _prepare_images(self) -> npt.NDArray:
+    def _prepare_images(self, *, cas: CAS) -> npt.NDArray:
         """Load color and depth images and align the projection intrinsics.
 
         :return: BGR color image resized to the depth image resolution.
         """
-        self.color = self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
-        self.depth = self.get_cas().get(view_name=CASViews.DEPTH_IMAGE)
-        cas = self.get_cas()
+        self.color = cas.get(view_name=CASViews.COLOR_IMAGE)
+        self.depth = cas.get(view_name=CASViews.DEPTH_IMAGE)
 
         resized_color = get_scaled_color_image_for_depth_image(cas, self.color)
         color_to_depth_ratio = cas.color_to_depth_ratio
@@ -447,6 +434,7 @@ class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
     def _extract_clusters(
         self,
         *,
+        cas: CAS | None = None,
         resized_color: npt.NDArray,
         contours: list[npt.NDArray],
         erosion_kernel_size: int = 5,
@@ -458,6 +446,8 @@ class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
         :param erosion_kernel_size: Width and height of the erosion kernel in pixels.
         :return: Contour point clouds, accepted object hypotheses, and depth visualization.
         """
+        if cas is None:
+            cas = self.get_cas()
         clusters = ImageClusters()
         for contour_index, contour in enumerate(contours):
             contour_mask = np.zeros_like(self.depth, dtype=np.uint8)
@@ -488,7 +478,7 @@ class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
 
             object_hypothesis = ObjectHypothesis()
             object_hypothesis.id = str(contour_index)
-            object_hypothesis.source = self.get_class_name()
+            object_hypothesis.source = type(self).__name__
             object_hypothesis.points = cloud
 
             left, top, width, height = cv2.boundingRect(contour)
@@ -498,7 +488,7 @@ class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
             object_hypothesis.roi.roi.height = height
 
             clusters.object_hypotheses.append(object_hypothesis)
-            self.get_cas().annotations.append(object_hypothesis)
+            cas.annotations.append(object_hypothesis)
 
         return clusters
 
@@ -554,3 +544,25 @@ class ImageClusterExtractor(BaseAnnotator[ImageClusterExtractorDescriptor]):
             self.display_mode = self.ViewMode.masked_object
         if key == ord("2"):
             self.display_mode = self.ViewMode.depth_mask
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class ImageClusterExtractor(
+    ImageColorSegmentation, BaseAnnotator[ImageClusterExtractorDescriptor]
+):
+    """Extract object hypotheses using color thresholds and depth."""
+
+    @catch_and_raise_to_blackboard
+    def update(self) -> Status:
+        """Extract object hypotheses from the CAS color and depth images."""
+        start_timer = default_timer()
+        succeeded = self.extract_image_clusters(
+            output=self.get_annotator_output_struct(), cas=self.get_cas()
+        )
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE

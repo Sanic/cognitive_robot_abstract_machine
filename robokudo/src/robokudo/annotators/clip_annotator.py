@@ -70,11 +70,11 @@ class CLIPDescriptor(AnnotatorDescriptor[CLIPParameters]):
 
 
 @dataclass(kw_only=True, eq=False)
-class CLIPAnnotator(ZeroShotClassificationAnnotator[CLIPDescriptor]):
-    """
-    Zero-shot classification by the similarity of CLIP's image embedding to the CLIP
-    text embedding of each vocabulary entry.
-    """
+class CLIPImageClassifier:
+    """Classify images by comparing their embeddings with text embeddings."""
+
+    descriptor: CLIPDescriptor = field(default_factory=CLIPDescriptor, repr=False)
+    """Model, vocabulary, and classification settings."""
 
     clip_model: CLIPModel = field(init=False, repr=False)
     """CLIP model used for feature extraction."""
@@ -88,10 +88,8 @@ class CLIPAnnotator(ZeroShotClassificationAnnotator[CLIPDescriptor]):
     vocabulary_index: faiss.IndexFlatIP = field(init=False, repr=False)
     """A faiss index for text features used in similarity search."""
 
-    def __post_init__(self) -> None:
-        """Initialize annotator resources after :meth:`robokudo.annotators.core.ThreadedAnnotator.__post_init__`."""
-        super().__post_init__()
-
+    def prepare_model(self) -> None:
+        """Load the image model and index the configured vocabulary."""
         logger.debug(f"Starting to initialize {self.__class__.__name__}")
 
         self.clip_model = CLIPModel.from_pretrained(
@@ -188,6 +186,9 @@ class CLIPAnnotator(ZeroShotClassificationAnnotator[CLIPDescriptor]):
         return class_similarities, class_indices
 
     def classify(self, *, images: list[Image.Image]) -> list[list[Classification]]:
+        """
+        Return the highest-scoring vocabulary classifications for each image.
+        """
         class_similarities, class_indices = self._search_index(
             features=self._get_image_features(images=images),
             k=self._candidate_count(),
@@ -197,7 +198,7 @@ class CLIPAnnotator(ZeroShotClassificationAnnotator[CLIPDescriptor]):
         return [
             [
                 Classification(
-                    source=self.get_class_name(),
+                    source=type(self).__name__,
                     classname=self.descriptor.parameters.vocabulary[index],
                     confidence=similarity,
                 )
@@ -207,3 +208,18 @@ class CLIPAnnotator(ZeroShotClassificationAnnotator[CLIPDescriptor]):
                 class_indices, class_similarities
             )
         ]
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class CLIPAnnotator(
+    CLIPImageClassifier, ZeroShotClassificationAnnotator[CLIPDescriptor]
+):
+    """Classify images from the behavior tree's CAS with the configured CLIP model."""
+
+    def __post_init__(self) -> None:
+        """Prepare the model after :meth:`ZeroShotClassificationAnnotator.__post_init__`."""
+        super().__post_init__()
+        self.prepare_model()

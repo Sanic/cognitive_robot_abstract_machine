@@ -8,14 +8,18 @@ thread of its own without holding up the ticks.
 from __future__ import annotations
 
 # %% Imports
+import ast
 import threading
+from inspect import signature
+from pathlib import Path
 
 import pytest
 from cramph.data_types import LifeCycleValue, ObservationStateValue
 from cramph.executor import StatechartExecutor
 from cramph.node import StatechartNode
 from cramph.statechart import Statechart
-from robokudo.statechart.nodes import PerceptionPipeline
+from robokudo.annotators import statechart
+from robokudo.statechart.nodes import AnnotatorNode, PerceptionPipeline
 from robokudo.statechart.perception_context import PerceptionVisualizationContext
 
 from ...cramph_test.dataset.thread_mimics import ThreadsHeldByTheTest
@@ -32,6 +36,36 @@ from ._annotator_mimics import (
     run_until_ended,
     tick_until,
 )
+
+# %% Annotator interface
+
+
+@pytest.mark.parametrize(
+    "module",
+    sorted(Path(statechart.__file__).parent.glob("*.py")),
+    ids=lambda path: path.stem,
+)
+def test_annotators_accept_the_invocation_inputs(module: Path) -> None:
+    """
+    Check every implementation without importing optional model dependencies.
+
+    Both tick and worker calls supply the same keyword arguments.
+    """
+    contract = AnnotatorNode.annotate
+    inputs = {
+        parameter.name
+        for parameter in signature(contract).parameters.values()
+        if parameter.kind == parameter.KEYWORD_ONLY
+    }
+    for definition in ast.parse(module.read_text()).body:
+        if not isinstance(definition, ast.ClassDef):
+            continue
+        for method in definition.body:
+            if isinstance(method, ast.FunctionDef) and method.name == contract.__name__:
+                assert inputs <= {
+                    argument.arg for argument in method.args.kwonlyargs
+                }, definition.name
+
 
 # %% running one annotator
 

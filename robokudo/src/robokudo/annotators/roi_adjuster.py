@@ -13,6 +13,8 @@ from timeit import default_timer
 
 from py_trees.common import Status
 
+from typing_extensions import TYPE_CHECKING
+
 from robokudo.annotators.core import BaseAnnotator
 from robokudo.cas import CASViews
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
@@ -20,6 +22,9 @@ from robokudo.datastructures.annotator_parameters import AnnotatorParameters
 from robokudo.types.scene import ObjectHypothesis
 from robokudo.utils.cv_helper import adjust_image_roi, adjust_mask
 from robokudo.utils.error_handling import catch_and_raise_to_blackboard
+
+if TYPE_CHECKING:
+    from robokudo.cas import CAS
 
 # %% ROIAdjuster parameters
 
@@ -65,32 +70,36 @@ class ROIAdjusterAnnotator(BaseAnnotator[ROIAdjusterDescriptor]):
 
     @catch_and_raise_to_blackboard
     def update(self) -> Status:
-        """Update ROIs by applying the configured pixel offset.
-
-        For each object hypothesis in the analysis scope:
-        - Adjusts the ROI boundaries by the specified pixel offset
-        - If a mask exists, adjusts it accordingly with the specified fill value
-
-        :return: SUCCESS after adjusting all ROIs
-        """
+        """Expand or contract object image regions and their masks."""
         start_timer = default_timer()
-        color = self.get_cas().get(view_name=CASViews.COLOR_IMAGE)
-
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
-            type_to_include=self.descriptor.parameters.analysis_scope
+        succeeded = adjust_hypothesis_regions(
+            cas=self.get_cas(),
+            parameters=self.descriptor.parameters,
         )
-        for object_hypothesis in object_hypotheses:
-            adjust_image_roi(
-                color, object_hypothesis.roi, self.descriptor.parameters.offset_pixel
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE
+
+
+# %% Frame processing
+
+
+def adjust_hypothesis_regions(*, cas: CAS, parameters: ROIAdjusterParameters) -> bool:
+    """Expand or contract object image regions and their masks."""
+    color = cas.get(view_name=CASViews.COLOR_IMAGE)
+
+    object_hypotheses = cas.filter_annotations_by_type(
+        type_to_include=parameters.analysis_scope
+    )
+    for object_hypothesis in object_hypotheses:
+        adjust_image_roi(color, object_hypothesis.roi, parameters.offset_pixel)
+
+        if object_hypothesis.roi.mask is not None:
+            object_hypothesis.roi.mask = adjust_mask(
+                object_hypothesis.roi.mask,
+                parameters.offset_pixel,
+                fill_value=parameters.fill_value_mask,
             )
 
-            if object_hypothesis.roi.mask is not None:
-                object_hypothesis.roi.mask = adjust_mask(
-                    object_hypothesis.roi.mask,
-                    self.descriptor.parameters.offset_pixel,
-                    fill_value=self.descriptor.parameters.fill_value_mask,
-                )
-
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
+    return True

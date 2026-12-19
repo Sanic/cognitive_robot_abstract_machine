@@ -5,7 +5,6 @@ Extract and match SIFT features on object hypotheses across camera observations.
 # %% Imports
 from __future__ import annotations
 
-import colorsys
 
 from dataclasses import dataclass, field
 
@@ -23,6 +22,9 @@ from robokudo.types.scene import ObjectHypothesis
 from robokudo.utils.error_handling import catch_and_raise_to_blackboard
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as numpy_types
 
     from robokudo.types.cv import ColorToDepthRatio
@@ -52,17 +54,42 @@ class SIFTAnnotator(ThreadedAnnotator):
     @catch_and_raise_to_blackboard
     def compute(self) -> Status:
         """
-        Compute the SIFT features of the current image and match them to the last image.
-
-        :return: The status of the computation.
+        Use the CAS color image at :meth:`ThreadedAnnotator.compute`.
         """
-        cas = self.get_cas()
+        succeeded = ObjectImageFeatures(
+            feature_extractor=self._feature_extractor
+        ).annotate(
+            cas=self.get_cas(),
+            get_output=self.get_annotator_output_struct,
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE
 
+
+# %% Frame processing
+
+
+@dataclass(kw_only=True)
+class ObjectImageFeatures:
+    """
+    Record SIFT features and display their reprojected points.
+    """
+
+    feature_extractor: cv2.SIFT
+    """
+    OpenCV feature extractor for this annotator.
+    """
+
+    def annotate(
+        self, *, cas: CAS, get_output: Callable[[], AnnotatorOutputStruct]
+    ) -> bool:
+        """
+        Record SIFT features and display their reprojected points.
+        """
         object_hypotheses: list[ObjectHypothesis] = cas.filter_annotations_by_type(
             type_to_include=ObjectHypothesis
         )
         if len(object_hypotheses) == 0:
-            return Status.FAILURE
+            return False
 
         color_to_depth_ratio = cas.color_to_depth_ratio
         camera_model = cas.require_camera_observation().effective_camera_model
@@ -89,7 +116,7 @@ class SIFTAnnotator(ThreadedAnnotator):
             else:
                 region_mask = object_hypothesis.roi.mask
 
-            keypoints, descriptors = self._feature_extractor.detectAndCompute(
+            keypoints, descriptors = self.feature_extractor.detectAndCompute(
                 region_image, region_mask
             )
 
@@ -120,9 +147,10 @@ class SIFTAnnotator(ThreadedAnnotator):
             intrinsics=camera_model,
             color_to_depth_ratio=color_to_depth_ratio,
         )
-        self.get_annotator_output_struct().set_image(img=visualization_image)
-        self.get_annotator_output_struct().set_geometries(geometries=point_cloud)
-        return Status.SUCCESS
+        output = get_output()
+        output.set_image(img=visualization_image)
+        output.set_geometries(geometries=point_cloud)
+        return True
 
     def _draw_visualization(
         self,
@@ -208,48 +236,3 @@ class SIFTAnnotator(ThreadedAnnotator):
         )
         point_cloud.colors = open3d.utility.Vector3dVector(colors)
         return point_cloud
-
-    @staticmethod
-    def _keypoint_colors(
-        *,
-        keypoints: list[cv2.KeyPoint],
-        responses: numpy_types.NDArray,
-    ) -> numpy_types.NDArray[numpy.float64]:
-        """
-        Get RGB colors for keypoints based on their responses and angles.
-
-        :param keypoints: The keypoints.
-        :param responses: The keypoints responses.
-        :return: The RGB colors.
-        """
-
-        def _normalize(response_values: numpy_types.NDArray) -> numpy_types.NDArray:
-            """
-            Normalize responses to their observed range.
-            """
-            minimum_response, maximum_response = (
-                response_values.min(),
-                response_values.max(),
-            )
-            return (response_values - minimum_response) / (
-                maximum_response - minimum_response + 1e-8
-            )
-
-        brightness_values = 0.4 + 0.6 * _normalize(responses)
-
-        colors = []
-        for keypoint, brightness in zip(keypoints, brightness_values):
-            seed = hash(
-                (
-                    round(keypoint.pt[0], 1),
-                    round(keypoint.pt[1], 1),
-                    round(keypoint.size, 1),
-                )
-            )
-            random_generator = numpy.random.default_rng(abs(seed) % (2**32))
-
-            hue = random_generator.uniform(0.0, 1.0)
-            red, green, blue = colorsys.hsv_to_rgb(hue, 1.0, brightness)
-            colors.append([red, green, blue])
-
-        return numpy.array(colors, dtype=numpy.float64)

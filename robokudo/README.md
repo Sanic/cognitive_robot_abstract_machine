@@ -65,7 +65,20 @@ RoboKudo creates its own world and shows it in RViz under the `robokudo/` frame 
 once the world has a root. Otherwise it joins the served world.
 
 Native engines expose an `AnalysisEngine` subclass of `StatechartAnalysisEngine`
-in their package's `descriptors/analysis_engines` directory.
+in their package's `descriptors/analysis_engines` directory. Its
+`build(*, context)` method registers cameras with `PerceptionContext` and returns
+a `PerceptionPipeline`. The process closes those cameras on shutdown or failed startup.
+
+The statechart annotators live in `robokudo.annotators.statechart`. They share
+processing code with the existing `py_trees` annotators. In
+`annotate(self, *, cas, visualization_output)`, write perception results to the CAS
+and send optional drawings to `visualization_output.set_image(img=...)` or
+`visualization_output.set_geometries(geometries=...)`. Each invocation gets its
+own output, so a superseded worker cannot draw into the next pass. An annotator
+that calls neither setter has no viewer entry. Return `True` for success, including
+a valid empty result, and `False` to fail the pass.
+
+For recorded MongoDB input, use `_ae statechart_demo_from_storage`.
 
 ### Optional requirements
 

@@ -46,6 +46,8 @@ from robokudo.utils.error_handling import catch_and_raise_to_blackboard
 from robokudo.utils.o3d_helper import create_oriented_bounding_box, trimesh_to_o3d_mesh
 
 if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as numpy_typing
     from semantic_digital_twin.datastructures.camera_model import PinholeCameraModel
 
@@ -835,14 +837,13 @@ class FoundationPoseDescriptor(AnnotatorDescriptor[FoundationPoseParameters]):
 
 
 @dataclass(kw_only=True, eq=False)
-class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
-    """
-    Estimate and track the 6D pose of classified object hypotheses with masks, using the
-    mesh of their class.
+class FoundationPoseInference:
+    """Estimate and track object mesh poses across camera frames."""
 
-    Each posed object hypothesis gets a :class:`PoseAnnotation` of its mesh, in the camera
-    frame.
-    """
+    descriptor: FoundationPoseDescriptor = field(
+        default_factory=FoundationPoseDescriptor, repr=False
+    )
+    """Shared pose-estimation settings."""
 
     pose_estimator: MeshBasedPoseEstimator = field(kw_only=True)
     """
@@ -861,13 +862,8 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
     Objects posed in the previous frame.
     """
 
-    def __post_init__(self) -> None:
-        """
-        Initialize mesh resources after :meth:`ThreadedAnnotator.__post_init__`.
-
-        :raises DuplicateObjectClassMesh: If a class has more than one mesh.
-        """
-        super().__post_init__()
+    def prepare_model(self) -> None:
+        """Load the class resources used for pose estimation."""
         self.class_meshes = ObjectClassMeshes.from_class_meshes(
             class_meshes=self.descriptor.parameters.class_meshes
         )
@@ -875,26 +871,21 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
             mesh_files=self.class_meshes.estimator_mesh_files
         )
 
-    @catch_and_raise_to_blackboard
-    @record_time
-    def compute(self) -> Status:
-        """
-        Pose the classified object hypotheses of the CAS and visualize the poses.
-
-        :return: ``Status.SUCCESS`` after processing the frame.
-        """
+    def estimate_object_poses(self, *, output: AnnotatorOutputStruct, cas: CAS) -> bool:
+        """Estimate and track object mesh poses across camera frames."""
         start_time = default_timer()
-        frame = self.color_and_depth_frame()
+        frame = self.color_and_depth_frame(cas=cas)
         previous_frame_poses = PreviousFramePoses(
             unmatched_objects=list(self.previous_frame_objects)
         )
         requests = [
             request
-            for object_hypothesis in self.get_cas().filter_annotations_by_type(
+            for object_hypothesis in cas.filter_annotations_by_type(
                 type_to_include=ObjectHypothesis
             )
             if (
                 request := self.pose_request(
+                    cas=cas,
                     object_hypothesis=object_hypothesis,
                     frame=frame,
                     previous_frame_poses=previous_frame_poses,
@@ -909,7 +900,7 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
         ]
         for estimated_pose in estimated_poses:
             self.annotate_pose(estimated_pose=estimated_pose)
-        self.previous_frame_objects = [
+        posed_objects = [
             PosedObject(
                 class_name=estimated_pose.request.class_mesh.class_name,
                 pose=estimated_pose.pose,
@@ -918,18 +909,24 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
             for estimated_pose in estimated_poses
         ]
         if self.descriptor.parameters.global_with_visualization:
-            self.visualize(frame=frame, estimated_poses=estimated_poses)
-        self.feedback_message = (
-            f"Posed {len(estimated_poses)} of {len(requests)} objects in "
-            f"{default_timer() - start_time:.4f}s"
+            self.visualize(
+                output=output, cas=cas, frame=frame, estimated_poses=estimated_poses
+            )
+        self.previous_frame_objects = posed_objects
+        logger.debug(
+            "Posed %d of %d objects in %.4fs.",
+            len(estimated_poses),
+            len(requests),
+            default_timer() - start_time,
         )
-        return Status.SUCCESS
+        return True
 
-    def color_and_depth_frame(self) -> ColorAndDepthFrame:
+    def color_and_depth_frame(self, *, cas: CAS | None = None) -> ColorAndDepthFrame:
         """
         :return: The color and depth image of the CAS at depth image resolution.
         """
-        cas = self.get_cas()
+        if cas is None:
+            cas = self.get_cas()
         depth_image = (
             cas.get(view_name=CASViews.DEPTH_IMAGE).astype(numpy.float32)
             / self.descriptor.parameters.depth_units_per_meter
@@ -951,6 +948,7 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
     def pose_request(
         self,
         *,
+        cas: CAS | None = None,
         object_hypothesis: ObjectHypothesis,
         frame: ColorAndDepthFrame,
         previous_frame_poses: PreviousFramePoses,
@@ -964,7 +962,8 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
             matching object is removed.
         :return: The request to pose the object hypothesis, or ``None`` if it gets no pose.
         """
-        cas = self.get_cas()
+        if cas is None:
+            cas = self.get_cas()
         classifications = cas.filter_by_type(
             type_to_include=Classification, input_list=object_hypothesis.annotations
         )
@@ -988,7 +987,7 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
                 object_observation=ObjectObservation(
                     frame=frame,
                     mask=self.depth_image_mask(
-                        object_hypothesis=object_hypothesis, frame=frame
+                        cas=cas, object_hypothesis=object_hypothesis, frame=frame
                     ),
                 ),
                 pose_annotation=pose_annotations[-1] if pose_annotations else None,
@@ -997,7 +996,11 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
         )
 
     def depth_image_mask(
-        self, *, object_hypothesis: ObjectHypothesis, frame: ColorAndDepthFrame
+        self,
+        *,
+        cas: CAS | None = None,
+        object_hypothesis: ObjectHypothesis,
+        frame: ColorAndDepthFrame,
     ) -> numpy_typing.NDArray[numpy.bool_]:
         """
         :param object_hypothesis: Object hypothesis whose mask covers its region of
@@ -1005,9 +1008,9 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
         :param frame: The current frame.
         :return: The mask of the object hypothesis over the whole depth image.
         """
-        region = self.get_cas().color_to_depth_ratio.depth_region(
-            region=object_hypothesis.roi.roi
-        )
+        if cas is None:
+            cas = self.get_cas()
+        region = cas.color_to_depth_ratio.depth_region(region=object_hypothesis.roi.roi)
         region_mask = cv2.resize(
             object_hypothesis.roi.mask.astype(numpy.uint8),
             (region.width, region.height),
@@ -1086,12 +1089,17 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
         if pose_annotation is None:
             pose_annotation = PoseAnnotation()
             request.object_hypothesis.annotations.append(pose_annotation)
-        pose_annotation.source = self.get_class_name()
+        pose_annotation.source = type(self).__name__
         pose_annotation.translation = estimated_pose.pose.position.to_np()[:3].tolist()
         pose_annotation.rotation = estimated_pose.pose.orientation.to_np().tolist()
 
     def visualize(
-        self, *, frame: ColorAndDepthFrame, estimated_poses: list[EstimatedPose]
+        self,
+        *,
+        output: AnnotatorOutputStruct | None = None,
+        cas: CAS | None = None,
+        frame: ColorAndDepthFrame,
+        estimated_poses: list[EstimatedPose],
     ) -> None:
         """
         Show the posed meshes in the color image and, with the point cloud of the CAS, in
@@ -1100,7 +1108,10 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
         :param frame: The current frame.
         :param estimated_poses: The poses of this frame.
         """
-        cas = self.get_cas()
+        if output is None:
+            output = self.get_annotator_output_struct()
+        if cas is None:
+            cas = self.get_cas()
         parameters = self.descriptor.parameters
         visualization = PoseVisualization(
             color_image=cas.get_copy(view_name=CASViews.COLOR_IMAGE),
@@ -1120,8 +1131,34 @@ class FoundationPoseAnnotator(ThreadedAnnotator[FoundationPoseDescriptor]):
             visualization.geometries.append(
                 NamedGeometry(geometry_name=CASViews.CLOUD, geometry=cas.cloud)
             )
-        output = self.get_annotator_output_struct()
         output.set_image(img=visualization.color_image)
         output.set_geometries(
             geometries=[geometry.to_drawable() for geometry in visualization.geometries]
+        )
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class FoundationPoseAnnotator(
+    FoundationPoseInference, ThreadedAnnotator[FoundationPoseDescriptor]
+):
+    """Estimate and track object mesh poses across camera frames."""
+
+    def __post_init__(self) -> None:
+        """Prepare the configured meshes after :meth:`ThreadedAnnotator.__post_init__`."""
+        super().__post_init__()
+        self.prepare_model()
+
+    @catch_and_raise_to_blackboard
+    @record_time
+    def compute(self) -> Status:
+        """Apply pose estimation at :meth:`ThreadedAnnotator.compute`."""
+        return (
+            Status.SUCCESS
+            if self.estimate_object_poses(
+                output=self.get_annotator_output_struct(), cas=self.get_cas()
+            )
+            else Status.FAILURE
         )

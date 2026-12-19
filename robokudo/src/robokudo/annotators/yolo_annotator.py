@@ -41,7 +41,7 @@ from robokudo.types.cv import Rect
 from robokudo.types.scene import HumanHypothesis, ObjectHypothesis
 from robokudo.utils.annotator_helper import (
     draw_bounding_boxes_from_object_hypotheses,
-    resize_mask,
+    resize_mask_to_color_image,
 )
 from robokudo.utils.comparators import RoiComparator
 from robokudo.utils.cv_helper import crop_image, get_scaled_color_image_for_depth_image
@@ -51,6 +51,8 @@ from robokudo.utils.module_loader import ModuleLoader
 from robokudo.utils.o3d_helper import get_cloud_from_rgb_depth_and_mask
 
 if TYPE_CHECKING:
+    from robokudo.annotators.outputs import AnnotatorOutputStruct
+    from robokudo.cas import CAS
     import numpy.typing as npt
     from semantic_digital_twin.datastructures.camera_model import PinholeCameraModel
 
@@ -192,10 +194,11 @@ class YoloDescriptor(AnnotatorDescriptor[YoloParameters]):
 
 
 @dataclass(kw_only=True, eq=False)
-class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
-    """
-    Detects objects with a YOLO model and annotates them as classified hypotheses.
-    """
+class YoloDetectionModel:
+    """Detect and classify objects in a camera frame using the configured YOLO model."""
+
+    descriptor: YoloDescriptor = field(default_factory=YoloDescriptor, repr=False)
+    """Model configuration shared by both execution backends."""
 
     model: YOLO | None = field(default=None, init=False, repr=False)
     """The YOLO detection model, loaded during setup."""
@@ -211,7 +214,9 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
     )
     """Projection model at the depth image resolution."""
 
-    image_region_comparator: RoiComparator = field(init=False, repr=False)
+    image_region_comparator: RoiComparator = field(
+        default_factory=lambda: RoiComparator(weight=1.0), init=False, repr=False
+    )
     """Comparator measuring how much a detection overlaps an existing hypothesis."""
 
     @classproperty
@@ -221,16 +226,8 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
         """
         return 255
 
-    def __post_init__(self) -> None:
-        """Initialize annotator resources after :meth:`robokudo.annotators.core.ThreadedAnnotator.__post_init__`."""
-        super().__post_init__()
-
-        self.image_region_comparator = RoiComparator(weight=1.0)
-
-    def setup(self, **kwargs: Any) -> bool:
-        """
-        Load the models, so that building a pipeline does not download them.
-        """
+    def prepare_model(self) -> None:
+        """Load the model and its configured inference resources."""
         parameters = self.descriptor.parameters
         parameters.models_directory.mkdir(parents=True, exist_ok=True)
         self.model = YOLO(parameters.model_location(annotator_name=self.name))
@@ -239,7 +236,6 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
             self.segmentation_model = SAM(
                 str(parameters.models_directory / parameters.segmentation_model)
             )
-        return super().setup(**kwargs)
 
     def _load_class_names(self) -> dict[int, str]:
         """
@@ -254,14 +250,10 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
         with open(class_names_file, "r", encoding="utf-8") as file:
             return {int(class_id): name for class_id, name in json.load(file).items()}
 
-    @timer_decorator
-    def compute(self) -> Status:
-        """
-        Detect objects and annotate them as classified object hypotheses.
-        """
+    def annotate_detections(self, *, output: AnnotatorOutputStruct, cas: CAS) -> bool:
+        """Detect and classify objects in a camera frame using the configured YOLO model."""
         parameters = self.descriptor.parameters
         if parameters.global_with_depth:
-            cas = self.get_cas()
             color_to_depth_ratio = cas.color_to_depth_ratio
             self.camera_model = (
                 cas.require_camera_observation().effective_camera_model.scaled(
@@ -270,15 +262,16 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
                 )
             )
 
-        detection_image = self._detection_image()
+        detection_image = self._detection_image(cas=cas)
         existing_hypotheses = (
-            self.get_cas().filter_annotations_by_type(type_to_include=ObjectHypothesis)
+            cas.filter_annotations_by_type(type_to_include=ObjectHypothesis)
             if parameters.classify_existing_hypotheses
             else []
         )
 
         annotated_detections = [
             self._classify(
+                cas=cas,
                 detection=detection,
                 detection_image=detection_image,
                 existing_hypotheses=existing_hypotheses,
@@ -287,25 +280,27 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
             if detection.classification.classname.strip()
             not in self._ignored_class_names()
         ]
-        self.get_cas().annotations.extend(
+        cas.annotations.extend(
             annotated.hypothesis
             for annotated in annotated_detections
             if annotated.is_new
         )
 
         if parameters.global_with_visualization:
-            self._visualize(annotated_detections=annotated_detections)
-        return Status.SUCCESS
+            self._visualize(
+                output=output, cas=cas, annotated_detections=annotated_detections
+            )
+        return True
 
-    def _detection_image(self) -> npt.NDArray[np.uint8]:
+    def _detection_image(self, *, cas: CAS) -> npt.NDArray[np.uint8]:
         """
         :return: The color image, scaled to the depth image resolution when depth is
             used.
         """
-        color_image = self.get_cas().get_copy(view_name=CASViews.COLOR_IMAGE)
+        color_image = cas.get_copy(view_name=CASViews.COLOR_IMAGE)
         if not self.descriptor.parameters.global_with_depth:
             return color_image
-        return get_scaled_color_image_for_depth_image(self.get_cas(), color_image)
+        return get_scaled_color_image_for_depth_image(cas, color_image)
 
     def _detect(self, *, detection_image: npt.NDArray[np.uint8]) -> list[YoloDetection]:
         """
@@ -324,7 +319,7 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
                 detections.append(
                     YoloDetection(
                         classification=Classification(
-                            source=self.get_class_name(),
+                            source=type(self).__name__,
                             classname=self._classname(class_id=int(class_id)),
                             confidence=float(confidence),
                             class_id=int(class_id),
@@ -354,6 +349,7 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
     def _classify(
         self,
         *,
+        cas: CAS,
         detection: YoloDetection,
         detection_image: npt.NDArray[np.uint8],
         existing_hypotheses: list[ObjectHypothesis],
@@ -361,14 +357,17 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
         """
         Classify the existing hypothesis the detection overlaps, or else a new one.
         """
-        region = self._color_image_region(detection=detection)
+        region = self._color_image_region(cas=cas, detection=detection)
         overlapped_hypothesis = self._most_overlapped_hypothesis(
             region=region, hypotheses=existing_hypotheses
         )
         is_new = overlapped_hypothesis is None
         hypothesis = (
             self._create_hypothesis(
-                detection=detection, detection_image=detection_image, region=region
+                cas=cas,
+                detection=detection,
+                detection_image=detection_image,
+                region=region,
             )
             if is_new
             else overlapped_hypothesis
@@ -378,13 +377,13 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
             detection=detection, hypothesis=hypothesis, is_new=is_new
         )
 
-    def _color_image_region(self, *, detection: YoloDetection) -> Rect:
+    def _color_image_region(self, *, cas: CAS, detection: YoloDetection) -> Rect:
         """
         :return: The bounding box of the detection, in color image pixels.
         """
         if not self.descriptor.parameters.global_with_depth:
             return detection.bounding_box
-        color_to_depth_ratio = self.get_cas().color_to_depth_ratio
+        color_to_depth_ratio = cas.color_to_depth_ratio
         left, top, right, bottom = detection.bounding_box.get_corner_points()
         return Rect.from_corner_points(
             x1=left / color_to_depth_ratio.horizontal,
@@ -418,6 +417,7 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
     def _create_hypothesis(
         self,
         *,
+        cas: CAS,
         detection: YoloDetection,
         detection_image: npt.NDArray[np.uint8],
         region: Rect,
@@ -432,7 +432,7 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
             == self.descriptor.parameters.person_class_name
             else ObjectHypothesis()
         )
-        hypothesis.source = self.get_class_name()
+        hypothesis.source = type(self).__name__
         hypothesis.roi.roi = region
 
         detection_mask = self._detection_mask(
@@ -440,10 +440,12 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
         )
         if self.descriptor.parameters.global_with_depth:
             hypothesis.points = self._point_cloud(
-                detection_mask=detection_mask, detection_image=detection_image
+                cas=cas, detection_mask=detection_mask, detection_image=detection_image
             )
         hypothesis.roi.mask = crop_image(
-            resize_mask(self, detection_mask),
+            resize_mask_to_color_image(cas=cas, mask=detection_mask)
+            if self.descriptor.parameters.global_with_depth
+            else detection_mask,
             (region.pos.x, region.pos.y),
             (region.width, region.height),
         )
@@ -480,6 +482,7 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
     def _point_cloud(
         self,
         *,
+        cas: CAS,
         detection_mask: npt.NDArray[np.uint8],
         detection_image: npt.NDArray[np.uint8],
     ) -> open3d.geometry.PointCloud:
@@ -488,20 +491,26 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
         """
         return get_cloud_from_rgb_depth_and_mask(
             rgb_image=cv2.cvtColor(detection_image, cv2.COLOR_BGR2RGB),
-            depth_image=self.get_cas().get(view_name=CASViews.DEPTH_IMAGE),
+            depth_image=cas.get(view_name=CASViews.DEPTH_IMAGE),
             mask=detection_mask,
             camera_model=self.camera_model,
             depth_truncation=self.descriptor.parameters.depth_truncation,
             mask_true_value=self.mask_foreground,
         )
 
-    def _visualize(self, *, annotated_detections: list[AnnotatedDetection]) -> None:
+    def _visualize(
+        self,
+        *,
+        output: AnnotatorOutputStruct,
+        cas: CAS,
+        annotated_detections: list[AnnotatedDetection],
+    ) -> None:
         """
         Draw the annotated hypotheses into the color image, together with their masks in
         precision mode, and output the point clouds of the new hypotheses.
         """
         parameters = self.descriptor.parameters
-        visualization_image = self.get_cas().get_copy(view_name=CASViews.COLOR_IMAGE)
+        visualization_image = cas.get_copy(view_name=CASViews.COLOR_IMAGE)
         for index, annotated in enumerate(annotated_detections):
             if parameters.precision_mode and annotated.is_new:
                 x1, y1, _, _ = annotated.hypothesis.roi.roi.get_corner_points()
@@ -518,12 +527,36 @@ class YoloAnnotator(ThreadedAnnotator[YoloDescriptor]):
                     f"{classification.classname}, {classification.confidence:.2f}"
                 ),
             )
-        self.get_annotator_output_struct().set_image(img=visualization_image)
+        output.set_image(img=visualization_image)
         if parameters.global_with_depth:
-            self.get_annotator_output_struct().set_geometries(
+            output.set_geometries(
                 geometries=[
                     annotated.hypothesis.points
                     for annotated in annotated_detections
                     if annotated.is_new
                 ]
             )
+
+
+# %% Behavior-tree lifecycle
+
+
+@dataclass(kw_only=True, eq=False)
+class YoloAnnotator(YoloDetectionModel, ThreadedAnnotator[YoloDescriptor]):
+    """Run the YoloDetectionModel on the image in the behavior tree's CAS."""
+
+    def setup(self, **kwargs: Any) -> bool:
+        """Load models at :meth:`ThreadedAnnotator.setup`."""
+        self.prepare_model()
+        return super().setup(**kwargs)
+
+    @timer_decorator
+    def compute(self) -> Status:
+        """Record detections in the CAS at :meth:`ThreadedAnnotator.compute`."""
+        return (
+            Status.SUCCESS
+            if self.annotate_detections(
+                output=self.get_annotator_output_struct(), cas=self.get_cas()
+            )
+            else Status.FAILURE
+        )

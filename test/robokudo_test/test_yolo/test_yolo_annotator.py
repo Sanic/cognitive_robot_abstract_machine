@@ -17,6 +17,15 @@ import pytest
 import robokudo.annotators.yolo_annotator
 from py_trees.common import Status
 from robokudo.annotators.yolo_annotator import YoloAnnotator, YoloDescriptor
+from robokudo.annotators.statechart.yolo_annotator import (
+    YoloAnnotator as StatechartYoloAnnotator,
+)
+from robokudo.descriptors.camera_configs.config_filereader_playback import (
+    FileReaderCameraConfig,
+)
+from robokudo.io.file_reader_interface import RGBDFileReaderInterface
+from robokudo.statechart.nodes import CameraReaderNode
+from robokudo.statechart.perception_context import PerceptionVisualizationContext
 from robokudo.exceptions import DetectionModelNotConfigured
 from robokudo.types.annotation import Classification
 from robokudo.types.scene import HumanHypothesis, ObjectHypothesis
@@ -26,6 +35,12 @@ from ultralytics.utils.plotting import colors
 
 import robokudo
 
+from ..test_statechart._annotator_mimics import (
+    tick_until,
+    camera_context,
+    compile_perception_executor,
+    pipeline_reading_the_camera_of_the_test,
+)
 from ._black_wall_scene import BlackWallScene
 from ._yolo_mock import (
     MockDetection,
@@ -555,3 +570,74 @@ def test_existing_hypotheses_are_left_alone_unless_enabled(model_loader, scene):
 
     assert len(_hypotheses(annotator)) == 2
     assert existing.annotations == []
+
+
+# %% Native execution
+
+
+def test_native_yolo_reuses_one_model_across_recorded_passes(
+    *, model_loader: MockModelLoader, scene: CupScene, cup_on_counter_directory: Path
+) -> None:
+    """
+    Consecutive statechart runs detect the cup using the same model instance.
+    """
+    camera = RGBDFileReaderInterface(
+        camera_configuration=FileReaderCameraConfig(
+            target_directory=str(cup_on_counter_directory)
+        )
+    )
+    descriptor = scene.descriptor()
+    annotator = StatechartYoloAnnotator(descriptor=descriptor)
+    pipeline = pipeline_reading_the_camera_of_the_test(
+        nodes=[CameraReaderNode(), annotator]
+    )
+    visualization = PerceptionVisualizationContext()
+    executor = compile_perception_executor(
+        context=camera_context(camera=camera),
+        pipeline=pipeline,
+        visualization=visualization,
+    )
+
+    def second_pass_published() -> bool:
+        """
+        Observe the second completed camera frame.
+        """
+        return any(snapshot.run_number == 2 for snapshot in visualization.snapshots)
+
+    try:
+        tick_until(statechart_executor=executor, condition=second_pass_published)
+        (hypothesis,) = pipeline.cas.filter_annotations_by_type(
+            type_to_include=ObjectHypothesis
+        )
+        assert (
+            _classification(hypothesis).classname
+            == scene.class_names[scene.cup_class_id]
+        )
+        assert model_loader.loaded_model_locations == [
+            descriptor.parameters.model_location(annotator_name=annotator.name)
+        ]
+    finally:
+        executor.finish_run()
+
+
+def test_native_yolo_projects_depth_mask_from_supplied_cas(
+    *, model_loader: MockModelLoader, scene: CupScene
+) -> None:
+    """
+    A statechart uses the invocation's CAS to scale the mask back to color pixels.
+    """
+    descriptor = _depth_descriptor(scene)
+    camera = scene.annotator_in_pipeline(
+        descriptor=descriptor, color_to_depth_ratio=0.5
+    )
+    node = StatechartYoloAnnotator(descriptor=descriptor)
+    node.prepare_model()
+    assert node.annotate(
+        cas=camera.get_cas(), visualization_output=camera.get_annotator_output_struct()
+    )
+    hypothesis = _only_hypothesis(camera)
+    left, top, right, bottom = scene.cup_corners()
+    expected = np.full(
+        (bottom - top, right - left), node.mask_foreground, dtype=np.uint8
+    )
+    np.testing.assert_array_equal(hypothesis.roi.mask, expected)

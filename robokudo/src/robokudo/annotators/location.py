@@ -38,6 +38,8 @@ from robokudo.utils.error_handling import catch_and_raise_to_blackboard
 from robokudo.utils.region import region_obb_in_camera_coordinates
 
 if TYPE_CHECKING:
+    from semantic_digital_twin.world import World
+    from robokudo.cas import CAS
     from collections.abc import Iterable
 
     import numpy.typing as npt
@@ -113,6 +115,83 @@ class LocationAnnotator(ThreadedAnnotator[LocationDescriptor]):
         :param world_to_camera_transform_matrix: Transform from world to camera frame
         :param object_hypotheses: List of object hypotheses to check
         """
+        RegionLocationEstimation(
+            parameters=self.descriptor.parameters, world=self.world
+        ).add_location_in_object_hypotheses(
+            region=region,
+            world_to_camera_transform_matrix=world_to_camera_transform_matrix,
+            object_hypotheses=object_hypotheses,
+        )
+
+    @catch_and_raise_to_blackboard
+    def compute(self) -> Status:
+        """Record locations in the CAS at :meth:`ThreadedAnnotator.compute`."""
+        start_timer = default_timer()
+        succeeded = RegionLocationEstimation(
+            parameters=self.descriptor.parameters, world=self.world
+        ).annotate(
+            cas=self.get_cas(),
+        )
+        self.feedback_message = (
+            f"Processing took {(default_timer() - start_timer):.4f}s"
+        )
+        return Status.SUCCESS if succeeded else Status.FAILURE
+
+
+# %% Frame processing
+
+
+@dataclass(kw_only=True)
+class RegionLocationEstimation:
+    """Determine which world regions contain the perceived objects."""
+
+    parameters: LocationParameters
+    """Settings for the frame being processed."""
+
+    world: World
+    """World whose regions or objects are sampled."""
+
+    def annotate(self, *, cas: CAS) -> bool:
+        """Determine which world regions contain the perceived objects."""
+        regions = self.world.get_kinematic_structure_entity_by_type(entity_type=Region)
+        active_regions = {str(region.name): region for region in regions}
+        # TODO Filter active regions by FRUSTUM CULLING
+
+        world_to_camera_transform_matrix = get_world_to_camera_transform_matrix(cas)
+        object_hypotheses = cas.filter_annotations_by_type(
+            type_to_include=ObjectHypothesis
+        )
+
+        for region_name, region in active_regions.items():
+            if len(self.parameters.desired_regions) == 0:
+                self.add_location_in_object_hypotheses(
+                    region=region,
+                    world_to_camera_transform_matrix=world_to_camera_transform_matrix,
+                    object_hypotheses=object_hypotheses,
+                )
+
+            elif region_name in self.parameters.desired_regions:
+                self.add_location_in_object_hypotheses(
+                    region=region,
+                    world_to_camera_transform_matrix=world_to_camera_transform_matrix,
+                    object_hypotheses=object_hypotheses,
+                )
+
+        return True
+
+    def add_location_in_object_hypotheses(
+        self,
+        *,
+        region: Region,
+        world_to_camera_transform_matrix: npt.NDArray,
+        object_hypotheses: Iterable[ObjectHypothesis],
+    ) -> None:
+        """Label hypotheses whose points meet the region's containment threshold.
+
+        :param region: Semantic map region entry
+        :param world_to_camera_transform_matrix: Transform from world to camera frame
+        :param object_hypotheses: List of object hypotheses to check
+        """
         obb = region_obb_in_camera_coordinates(
             self.world, region, world_to_camera_transform_matrix
         )
@@ -127,55 +206,9 @@ class LocationAnnotator(ThreadedAnnotator[LocationDescriptor]):
                 continue
             # Calculate the percentage
             percentage_indices_inside = (len(object_indices) / total_indices) * 100
-            if percentage_indices_inside >= self.descriptor.parameters.percentage:
+            if percentage_indices_inside >= self.parameters.percentage:
                 # Create a location annotation object
                 location_annotation = LocationAnnotation()
                 location_annotation.region = region
                 location_annotation.name = str(region.name)
                 object_hypothesis.annotations.append(location_annotation)
-
-    @catch_and_raise_to_blackboard
-    def compute(self) -> Status:
-        """Process object hypotheses to determine their locations.
-
-        The method:
-
-        * Loads and updates world descriptor
-        * Gets camera to world transform
-        * For each active region:
-            * Checks if region is in desired list
-            * Processes objects in region
-            * Adds location annotations
-
-        :return: SUCCESS after processing
-        """
-        start_timer = default_timer()
-        regions = self.world.get_kinematic_structure_entity_by_type(entity_type=Region)
-        active_regions = {str(region.name): region for region in regions}
-        # TODO Filter active regions by FRUSTUM CULLING
-
-        world_to_camera_transform_matrix = get_world_to_camera_transform_matrix(
-            self.get_cas()
-        )
-        object_hypotheses = self.get_cas().filter_annotations_by_type(
-            type_to_include=ObjectHypothesis
-        )
-
-        for region_name, region in active_regions.items():
-            if len(self.descriptor.parameters.desired_regions) == 0:
-                self.add_location_in_object_hypotheses(
-                    region=region,
-                    world_to_camera_transform_matrix=world_to_camera_transform_matrix,
-                    object_hypotheses=object_hypotheses,
-                )
-
-            elif region_name in self.descriptor.parameters.desired_regions:
-                self.add_location_in_object_hypotheses(
-                    region=region,
-                    world_to_camera_transform_matrix=world_to_camera_transform_matrix,
-                    object_hypotheses=object_hypotheses,
-                )
-
-        end_timer = default_timer()
-        self.feedback_message = f"Processing took {(end_timer - start_timer):.4f}s"
-        return Status.SUCCESS
