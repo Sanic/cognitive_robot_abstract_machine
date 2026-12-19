@@ -100,6 +100,27 @@ uv pip install -e "./robokudo[dev]"
 pip install "robokudo[dev]"
 ```
 
+#### RF-DETR detection and instance segmentation
+
+Install the optional extra from the workspace root with `uv pip install -e "./robokudo[rfdetr]"`.
+The default annotator loads pretrained RF-DETR Nano during setup and reuses it across runs.
+The first run downloads weights into RF-DETR's model cache.
+
+```python
+from rfdetr import RFDETRSegNano
+from robokudo.annotators.statechart.rfdetr_annotator import RFDETRAnnotator
+
+detector = RFDETRAnnotator()
+detector.descriptor.parameters.model = RFDETRSegNano
+detector.descriptor.parameters.threshold = 0.5
+```
+
+For a behavior tree, import `RFDETRAnnotator` from `robokudo.annotators.rfdetr_annotator`.
+Choose a pretrained model by passing its class, or set `model` to a `pathlib.Path` pointing
+to a local RF-DETR checkpoint. Detection models fill each bounding box. Segmentation
+models use instance masks for the ROI, point cloud and image overlay. Set
+`global_with_depth = False` for color-only input.
+
 #### FoundationPose pose estimation
 
 The `FoundationPoseAnnotator` (`robokudo.annotators.foundation_pose`) estimates and tracks 6D object poses with
