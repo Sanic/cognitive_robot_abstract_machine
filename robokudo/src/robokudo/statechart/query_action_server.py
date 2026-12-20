@@ -14,9 +14,9 @@ from krrood.patterns.called_positionally import called_positionally
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.clock import Clock, ClockType
 from robokudo_msgs.action import Query
+from robokudo.annotators.query import QueryTermination
 from typing_extensions import TYPE_CHECKING
 
-from robokudo.annotators.statechart.query import QueryRequest
 
 if TYPE_CHECKING:
     from _thread import LockType
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from rclpy.node import Node
     from rclpy.timer import Timer
 
-    from robokudo.annotators.statechart.query import PerceptionQueries
+    from robokudo.annotators.statechart.query import PerceptionQueries, QueryRequest
 
 
 # %% Goal delivery
@@ -55,10 +55,14 @@ class RosQueryGoal:
             while not self.request.feedback.empty():
                 self.handle.publish_feedback(self.request.feedback.get_nowait())
         if self.request.cancelled.is_set():
-            self.handle.canceled(response=Query.Result(text_result="Canceled"))
+            self.handle.canceled(
+                response=Query.Result(text_result=QueryTermination.CANCELLED)
+            )
             return True
         if self.request.failed.is_set():
-            self.handle.abort(response=Query.Result(text_result="Aborted"))
+            self.handle.abort(
+                response=Query.Result(text_result=QueryTermination.ABORTED)
+            )
             return True
         if self.request.results.empty():
             return False
@@ -161,11 +165,10 @@ class StatechartQueryActionServer:
         Start the ROS goal and give the chart its request.
         """
         handle.executing()
-        request = QueryRequest(goal=handle.request)
+        request = self.queries.submit_goal(goal=handle.request)
         self._goals[bytes(handle.goal_id.uuid)] = RosQueryGoal(
             handle=handle, request=request
         )
-        self.queries.submit(request=request)
 
     @called_positionally
     def _cancel_goal(self, handle: ServerGoalHandle) -> CancelResponse:

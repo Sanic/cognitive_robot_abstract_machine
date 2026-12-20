@@ -26,6 +26,8 @@ import queue
 import time
 from dataclasses import dataclass, field
 from threading import Event
+from enum import StrEnum
+from functools import cached_property
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
@@ -88,6 +90,16 @@ logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from robokudo.utils.annotation_conversion import Annotation2ODConverter
+
+
+# %% Terminal replies
+
+
+class QueryTermination(StrEnum):
+    """Text returned to clients for goals that end without a perception result."""
+
+    CANCELLED = "Canceled"
+    ABORTED = "Aborted"
 
 
 @dataclass(kw_only=True, eq=False)
@@ -315,68 +327,75 @@ class QueryResultConversion:
     )
     """Result filtering policy."""
 
-    color_converter: SemanticColor2ODConverter = field(init=False, repr=False)
+    color_converter: SemanticColor2ODConverter = field(
+        default_factory=SemanticColor2ODConverter, init=False, repr=False
+    )
     """Converts semantic colors into query result properties."""
 
-    class_converter: Classification2ODConverter = field(init=False, repr=False)
+    class_converter: Classification2ODConverter = field(
+        default_factory=Classification2ODConverter, init=False, repr=False
+    )
     """Converts classifications into query result properties."""
 
-    position_converter: Position2ODConverter = field(init=False, repr=False)
+    position_converter: Position2ODConverter = field(
+        default_factory=Position2ODConverter, init=False, repr=False
+    )
     """Converts positions into query result properties."""
 
     stamped_position_converter: StampedPosition2ODConverter = field(
-        init=False, repr=False
+        default_factory=StampedPosition2ODConverter, init=False, repr=False
     )
     """Converts stamped positions into query result properties."""
 
-    pose_converter: Pose2ODConverter = field(init=False, repr=False)
+    pose_converter: Pose2ODConverter = field(
+        default_factory=Pose2ODConverter, init=False, repr=False
+    )
     """Converts poses into query result properties."""
 
-    stamped_pose_converter: StampedPose2ODConverter = field(init=False, repr=False)
+    stamped_pose_converter: StampedPose2ODConverter = field(
+        default_factory=StampedPose2ODConverter, init=False, repr=False
+    )
     """Converts stamped poses into query result properties."""
 
-    shape_converter: Shape2ODConverter = field(init=False, repr=False)
+    shape_converter: Shape2ODConverter = field(
+        default_factory=Shape2ODConverter, init=False, repr=False
+    )
     """Converts shape annotations into query result properties."""
 
-    cuboid_converter: Cuboid2ODConverter = field(init=False, repr=False)
+    cuboid_converter: Cuboid2ODConverter = field(
+        default_factory=Cuboid2ODConverter, init=False, repr=False
+    )
     """Converts cuboid geometry into query result properties."""
 
-    cylinder_converter: Cylinder2ODConverter = field(init=False, repr=False)
+    cylinder_converter: Cylinder2ODConverter = field(
+        default_factory=Cylinder2ODConverter, init=False, repr=False
+    )
     """Converts cylinder geometry into query result properties."""
 
-    sphere_converter: Sphere2ODConverter = field(init=False, repr=False)
+    sphere_converter: Sphere2ODConverter = field(
+        default_factory=Sphere2ODConverter, init=False, repr=False
+    )
     """Converts sphere geometry into query result properties."""
 
-    location_converter: Location2ODConverter = field(init=False, repr=False)
+    location_converter: Location2ODConverter = field(
+        default_factory=Location2ODConverter, init=False, repr=False
+    )
     """Converts locations into query result properties."""
 
     bounding_box_size_converter: BoundingBox3DForShapeSizeConverter = field(
-        init=False, repr=False
+        default_factory=BoundingBox3DForShapeSizeConverter, init=False, repr=False
     )
     """Converts bounding-box dimensions into query result properties."""
 
-    type_converter: dict[type, Annotation2ODConverter] = field(init=False, repr=False)
-    """Conversion of each annotation type into query result properties."""
-
-    query_matcher: ObjectHypothesisQueryMatcher = field(init=False, repr=False)
+    query_matcher: ObjectHypothesisQueryMatcher = field(
+        default_factory=ObjectHypothesisQueryMatcher, init=False, repr=False
+    )
     """Matches object hypotheses against the active query."""
 
-    def __post_init__(self) -> None:
-        """Initialize converters and the configured query matcher."""
-        self.color_converter = SemanticColor2ODConverter()
-        self.class_converter = Classification2ODConverter()
-        self.position_converter = Position2ODConverter()
-        self.stamped_position_converter = StampedPosition2ODConverter()
-        self.pose_converter = Pose2ODConverter()
-        self.stamped_pose_converter = StampedPose2ODConverter()
-        self.shape_converter = Shape2ODConverter()
-        self.cuboid_converter = Cuboid2ODConverter()
-        self.cylinder_converter = Cylinder2ODConverter()
-        self.sphere_converter = Sphere2ODConverter()
-        self.location_converter = Location2ODConverter()
-        self.bounding_box_size_converter = BoundingBox3DForShapeSizeConverter()
-
-        self.type_converter = {
+    @cached_property
+    def type_converter(self) -> dict[type, Annotation2ODConverter]:
+        """Converters indexed by the annotation types that contribute to a designator."""
+        return {
             SemanticColor: self.color_converter,
             Classification: self.class_converter,
             PoseAnnotation: self.pose_converter,
@@ -391,9 +410,6 @@ class QueryResultConversion:
             BoundingBox3D: self.bounding_box_size_converter,
             BoundingBox3DAnnotation: self.bounding_box_size_converter,
         }
-        self.query_matcher = ObjectHypothesisQueryMatcher()
-
-        super().__post_init__()
 
     def build_result(self, *, cas: CAS) -> Query.Result:
         """Create a result from the hypotheses matching the query, if present."""
@@ -626,7 +642,7 @@ class QueryActionServer(Node):
                 )
                 goal_handle.canceled()
                 cancel_result = Query.Result()
-                cancel_result.text_result = "Canceled"
+                cancel_result.text_result = QueryTermination.CANCELLED
                 self.reset_bookkeeping_vars()
                 return cancel_result
 
@@ -636,7 +652,7 @@ class QueryActionServer(Node):
                 clear_blackboard_exception()
                 goal_handle.abort()
                 abort_result = Query.Result()
-                abort_result.text_result = "Aborted"
+                abort_result.text_result = QueryTermination.ABORTED
                 self.reset_bookkeeping_vars()
                 return abort_result
 

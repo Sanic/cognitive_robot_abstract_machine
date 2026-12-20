@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from cramph.executor import ExecutorExtension, TickingExecutorExtension
+from cramph.executor import TickingExecutorExtension
 from typing_extensions import TYPE_CHECKING
 
-from robokudo.annotators.statechart.query import QueryAnnotator
-from robokudo.statechart.exceptions import MultipleStatechartQueryQueues
+from robokudo.statechart.query_gate import (
+    QueryExecutorExtension as QueryExecutorExtension,
+)
 from robokudo.statechart.nodes import AnnotatorNode, PerceptionPipeline
 
 if TYPE_CHECKING:
@@ -22,44 +23,8 @@ if TYPE_CHECKING:
     from cramph.visualization import RvizVisualization
     from semantic_digital_twin.world import World
 
-    from robokudo.annotators.statechart.query import PerceptionQueries
     from robokudo.statechart.perception_context import PerceptionVisualizationContext
     from robokudo.vis.pipeline_view_manager import PipelineViewManager
-
-# %% Perception queries
-
-
-@dataclass(kw_only=True)
-class QueryExecutorExtension(ExecutorExtension):
-    """
-    Connect the expanded chart's query annotators to a single request queue.
-
-    Each enclosing pipeline can be interrupted when its active request is cancelled.
-    """
-
-    queries: PerceptionQueries | None = field(default=None, init=False)
-    """
-    Queue the host can submit requests to, or None if the chart accepts no queries.
-    """
-
-    def before_compile(self, *, executor: Executor) -> None:
-        """
-        Register cancellation monitors at :meth:`ExecutorExtension.before_compile`.
-
-        :raises MultipleStatechartQueryQueues: Query annotators use different queues.
-        """
-        self.queries = None
-        statechart = executor.statechart
-        annotators = statechart.get_nodes_by_type(node_type=QueryAnnotator)
-        if not annotators:
-            return
-        queries = annotators[0].queries
-        if any(annotator.queries is not queries for annotator in annotators):
-            raise MultipleStatechartQueryQueues()
-        for annotator in annotators:
-            annotator.register_cancellation(statechart=statechart)
-        self.queries = queries
-
 
 # %% Annotator visualization
 

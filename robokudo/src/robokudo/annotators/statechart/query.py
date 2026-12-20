@@ -9,37 +9,34 @@ from __future__ import annotations
 from _thread import RLock
 from dataclasses import dataclass, field
 from queue import Queue
+from collections import OrderedDict
 from threading import Event
 
-from cramph.data_types import LifeCycleValue, ObservationStateValue
+from cramph.data_types import ObservationStateValue
 from cramph.node import (
-    EndedByOwner,
     FailsOnObservingFalse,
-    StatechartNode,
     SucceedsOnObservingTrue,
 )
-from krrood.symbolic_math.symbolic_math import logic_or
-from py_trees.common import Status
 from robokudo_msgs.action import Query
 from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.query import QueryResultConversion, build_example_reply
+from robokudo.statechart.query_gate import QueryGate
+from robokudo.statechart.query_action_server import StatechartQueryActionServer
 from robokudo.statechart.nodes import (
     AnnotatorNode,
     PerceptionStatechartNode,
-    ThreadedAnnotatorNode,
 )
 
 if TYPE_CHECKING:
-    from cramph.statechart import Statechart
+    from rclpy.node import Node
     from robokudo.annotators.outputs import AnnotatorOutputStruct
     from robokudo.cas import CAS
-    from robokudo.statechart.nodes import PerceptionPipeline
 
 # %% Per-goal state
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, eq=False)
 class QueryRequest:
     """
     One goal with its own cancellation, feedback, and response channels.
@@ -91,9 +88,9 @@ class PerceptionQueries:
     Receive requests from a host and manage one active request on the tick thread.
     """
 
-    requests: Queue[QueryRequest] = field(default_factory=Queue)
+    requests: OrderedDict[QueryRequest, None] = field(default_factory=OrderedDict)
     """
-    Requests waiting for an entry pass.
+    Waiting goals in arrival order, removable by request identity during cancellation.
     """
 
     active_request: QueryRequest | None = field(default=None, init=False)
@@ -118,13 +115,21 @@ class PerceptionQueries:
         """
         return not self._closed.is_set()
 
+    def submit_goal(self, *, goal: Query.Goal) -> QueryRequest:
+        """
+        Allocate a reply channel for a newly accepted ROS goal and enqueue it.
+        """
+        request = QueryRequest(goal=goal)
+        self.submit(request=request)
+        return request
+
     def submit(self, *, request: QueryRequest) -> None:
         """
         Enqueue a host request or resolve it if the chart has closed.
         """
         with self._lock:
             if self.accepting_requests:
-                self.requests.put(request)
+                self.requests[request] = None
                 return
             request.retire()
 
@@ -133,10 +138,11 @@ class PerceptionQueries:
         Cancel a waiting goal immediately or ask the active pass to stop.
         """
         with self._lock:
-            if request.failed.is_set() or not request.results.empty():
+            if self.active_request is not request and request not in self.requests:
                 return False
             request.cancellation.set()
             if self.active_request is not request:
+                self.requests.pop(request, None)
                 request.cancelled.set()
             return True
 
@@ -147,14 +153,14 @@ class PerceptionQueries:
         with self._lock:
             if self.active_request is not None:
                 return not self.acknowledge_cancellation()
-            if self.requests.empty():
-                return False
-            request = self.requests.get_nowait()
-            if request.cancellation.is_set():
-                request.cancelled.set()
-                return False
-            self.active_request = request
-            return True
+            while self.requests:
+                request, _ = self.requests.popitem(last=False)
+                if request.cancellation.is_set():
+                    request.cancelled.set()
+                    continue
+                self.active_request = request
+                return True
+            return False
 
     def send_feedback(self, *, text: str) -> bool:
         """
@@ -211,92 +217,22 @@ class PerceptionQueries:
         with self._lock:
             self._closed.set()
             self.retire_request()
-            while not self.requests.empty():
-                self.requests.get_nowait().retire()
+            for request in self.requests:
+                request.retire()
+            self.requests.clear()
 
 
 # %% Query statechart nodes
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
-class QueryAnnotator(SucceedsOnObservingTrue, PerceptionStatechartNode):
+class QueryAnnotator(QueryGate):
     """
-    Wait for a query before acquiring its frame.
-    """
-
-    queries: PerceptionQueries
-    """
-    Request state shared with the host and the remaining query nodes.
+    Wait for a perception goal before acquiring its frame.
     """
 
-    def register_cancellation(self, *, statechart: Statechart) -> None:
-        """
-        Interrupt the enclosing pipeline when its caller cancels an active request.
-
-        Keep any interruption conditions set by the analysis engine.
-        """
-        pipeline = self.find_perception_pipeline()
-        cancellation = QueryCancellationMonitor(queries=self.queries, pipeline=pipeline)
-        statechart.add_node(node=cancellation)
-        pipeline.interrupt_condition = logic_or(
-            pipeline.interrupt_condition, cancellation.observes_true
-        )
-
-    def on_tick(self) -> ObservationStateValue:
-        """
-        Claim a goal at :meth:`PerceptionStatechartNode.on_tick`.
-        """
-        if self.queries.claim():
-            return ObservationStateValue.TRUE
-        return ObservationStateValue.UNKNOWN
-
-    def on_reset(self) -> None:
-        """
-        Retire the old goal at :meth:`PerceptionStatechartNode.on_reset`.
-        """
-        self.queries.retire_request()
-        super().on_reset()
-
-    def cleanup(self) -> None:
-        """
-        Resolve active and queued goals at :meth:`PerceptionStatechartNode.cleanup`.
-        """
-        self.queries.shutdown()
-        super().cleanup()
-
-
-@dataclass(kw_only=True, eq=False, repr=False)
-class QueryCancellationMonitor(EndedByOwner, StatechartNode):
-    """
-    Interrupt a query's pipeline once its running workers have returned.
-    """
-
-    queries: PerceptionQueries
-    """
-    Active request and its cancellation signal.
-    """
-
-    pipeline: PerceptionPipeline
-    """
-    Pipeline that must stop before a new request can use its resources.
-    """
-
-    def on_tick(self) -> ObservationStateValue:
-        """
-        Observe cancellation at a safe boundary in :meth:`StatechartNode.on_tick`.
-        """
-        request = self.queries.active_request
-        if request is None or not request.cancellation.is_set():
-            return ObservationStateValue.FALSE
-        if any(
-            isinstance(node, ThreadedAnnotatorNode)
-            and node.life_cycle_state in (LifeCycleValue.RUNNING, LifeCycleValue.PAUSED)
-            and not node.has_finished
-            for node in self.pipeline.descendants
-        ):
-            return ObservationStateValue.FALSE
-        self.queries.acknowledge_cancellation()
-        return ObservationStateValue.TRUE
+    def open_action_server(self, *, node: Node) -> StatechartQueryActionServer:
+        return StatechartQueryActionServer(node=node, queries=self.queries)
 
 
 @dataclass(eq=False, repr=False, kw_only=True)
@@ -365,7 +301,7 @@ class QueryFeedbackAndCount(
     Number of intermediate counts before success.
     """
 
-    return_code: Status = Status.RUNNING
+    return_code: ObservationStateValue = ObservationStateValue.UNKNOWN
     """
     Configured observation while the counter is below its limit.
     """
@@ -375,6 +311,13 @@ class QueryFeedbackAndCount(
     Counter reported in the next feedback message.
     """
 
+    def on_start(self) -> None:
+        """
+        Start each request at zero in :meth:`PerceptionStatechartNode.on_start`.
+        """
+        super().on_start()
+        self.current_count = 0
+
     def on_tick(self) -> ObservationStateValue:
         """
         Send a progress count at :meth:`PerceptionStatechartNode.on_tick`.
@@ -383,13 +326,8 @@ class QueryFeedbackAndCount(
             return ObservationStateValue.FALSE
         self.current_count += 1
         if self.current_count > self.count_until:
-            self.current_count = 0
             return ObservationStateValue.TRUE
-        if self.return_code is Status.SUCCESS:
-            return ObservationStateValue.TRUE
-        if self.return_code is Status.FAILURE:
-            return ObservationStateValue.FALSE
-        return ObservationStateValue.UNKNOWN
+        return self.return_code
 
 
 @dataclass(eq=False, repr=False, kw_only=True)

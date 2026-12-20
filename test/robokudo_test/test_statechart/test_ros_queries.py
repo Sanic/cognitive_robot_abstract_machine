@@ -19,8 +19,10 @@ from cramph.composites import Sequence
 from cramph.data_types import LifeCycleValue
 from rclpy.action import ActionClient
 from robokudo_msgs.action import Query
+from robokudo.annotators.query import QueryTermination
 from typing_extensions import TYPE_CHECKING
 
+from robokudo.annotators.cluster_color import Color
 from robokudo.annotators.statechart.plane import PlaneAnnotator
 from robokudo.annotators.statechart.pointcloud_crop import PointcloudCropAnnotator
 from robokudo.annotators.statechart.query import (
@@ -246,7 +248,7 @@ def test_ros_query_reports_the_annotation_outcome(
         reply = outcome.result()
         assert reply.status == expected_status
         assert reply.result == Query.Result(
-            text_result="Aborted"
+            text_result=QueryTermination.ABORTED
             if expected_status == GoalStatus.STATUS_ABORTED
             else ""
         )
@@ -268,10 +270,11 @@ def test_ros_query_cancels_during_a_camera_wait(
     """
     Cancel the active or queued goal while the camera has no frames.
     """
+    camera = CameraDeliveringFramesOfTheTest()
     process = StatechartRoboKudo(
         node=node,
         analysis_engine=EngineAnsweringQueries(
-            camera=CameraDeliveringFramesOfTheTest(),
+            camera=camera,
             annotator=AnnotatorRecordingItsCAS(),
         ),
         include_gui=False,
@@ -296,21 +299,31 @@ def test_ros_query_cancels_during_a_camera_wait(
         assert goal.accepted is True
         assert feedback.get(timeout=5) == Query.Feedback(feedback="Goal claimed")
         active_outcome = goal.get_result_async()
+        queued_acceptance = query_client.send_goal_async(Query.Goal())
+        assert wait_until(queued_acceptance.done)
+        queued_goal = queued_acceptance.result()
+        assert queued_goal.accepted is True
+        queued_outcome = queued_goal.get_result_async()
         if cancel_queued:
-            queued_acceptance = query_client.send_goal_async(Query.Goal())
-            assert wait_until(queued_acceptance.done)
-            goal = queued_acceptance.result()
-            assert goal.accepted is True
+            goal = queued_goal
         cancelled = goal.cancel_goal_async()
         assert wait_until(cancelled.done, timeout=timedelta(seconds=5))
         assert [item.goal_id for item in cancelled.result().goals_canceling] == [
             goal.goal_id
         ]
-        outcome = goal.get_result_async() if cancel_queued else active_outcome
+        outcome = queued_outcome if cancel_queued else active_outcome
         assert wait_until(outcome.done, timeout=timedelta(seconds=5))
         assert outcome.result().status == GoalStatus.STATUS_CANCELED
-        assert outcome.result().result == Query.Result(text_result="Canceled")
+        assert outcome.result().result == Query.Result(
+            text_result=QueryTermination.CANCELLED
+        )
         assert active_outcome.done() is not cancel_queued
+
+        camera.has_unread_frame = True
+        remaining = active_outcome if cancel_queued else queued_outcome
+        assert wait_until(remaining.done, timeout=timedelta(seconds=5))
+        assert remaining.result().status == GoalStatus.STATUS_SUCCEEDED
+        assert remaining.result().result == Query.Result()
 
 
 def test_ros_shutdown_returns_results_to_active_and_queued_clients(
@@ -361,13 +374,17 @@ def test_ros_shutdown_returns_results_to_active_and_queued_clients(
         for outcome in outcomes:
             assert wait_until(outcome.done)
             assert outcome.result().status == GoalStatus.STATUS_ABORTED
-            assert outcome.result().result == Query.Result(text_result="Aborted")
+            assert outcome.result().result == Query.Result(
+                text_result=QueryTermination.ABORTED
+            )
 
 
 # %% Recorded tabletop query
 
 
+@pytest.mark.parametrize("once", [True, False])
 def test_query_demo_returns_one_object_from_recorded_tabletop(
+    once: bool,
     *,
     node: Node,
     query_client: ActionClient,
@@ -389,7 +406,8 @@ def test_query_demo_returns_one_object_from_recorded_tabletop(
         node=node,
         analysis_engine=statechart_query_demo.AnalysisEngine(),
         include_gui=False,
-        once=True,
+        once=once,
+        tick_rate=30,
         world_discovery_timeout=0,
     )
     with ExitStack() as cleanup:
@@ -405,13 +423,35 @@ def test_query_demo_returns_one_object_from_recorded_tabletop(
         worker = cleanup.enter_context(ThreadPoolExecutor(max_workers=1))
         running = worker.submit(process.run)
         cleanup.callback(process.request_stop)
-        accepted = query_client.send_goal_async(Query.Goal())
-        assert wait_until(accepted.done, timeout=timedelta(seconds=5))
-        goal = accepted.result()
-        assert goal.accepted is True
-        outcome = goal.get_result_async()
-        assert running.result(timeout=20) == LifeCycleValue.SUCCEEDED
-        assert wait_until(outcome.done, timeout=timedelta(seconds=5))
-        reply = outcome.result()
-        assert reply.status == GoalStatus.STATUS_SUCCEEDED
-        assert len(reply.result.res) == 1
+        expected_color = Color.BLUE.name.lower()
+        goals = [Query.Goal()]
+        if not once:
+            matching = Query.Goal()
+            matching.obj.color = [expected_color]
+            missing = Query.Goal()
+            missing.obj.color = [Color.RED.name.lower()]
+            goals.extend([matching, missing])
+
+        for request in goals:
+            feedback: Queue[Query.Feedback] = Queue()
+            accepted = query_client.send_goal_async(
+                request,
+                feedback_callback=lambda message, target=feedback: target.put(
+                    message.feedback
+                ),
+            )
+            assert wait_until(accepted.done, timeout=timedelta(seconds=5))
+            goal = accepted.result()
+            assert goal.accepted is True
+            outcome = goal.get_result_async()
+            if once:
+                assert running.result(timeout=20) == LifeCycleValue.SUCCEEDED
+            assert wait_until(outcome.done, timeout=timedelta(seconds=20))
+            reply = outcome.result()
+            assert reply.status == GoalStatus.STATUS_SUCCEEDED
+            assert feedback.get(timeout=5) == Query.Feedback(feedback="Frame acquired")
+            if request.obj.color == [Color.RED.name.lower()]:
+                assert len(reply.result.res) == 0
+                continue
+            assert len(reply.result.res) == 1
+            assert reply.result.res[0].color == [expected_color]

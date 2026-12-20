@@ -40,7 +40,6 @@ from robokudo.statechart.perception_context import (
     PerceptionContext,
     PerceptionVisualizationContext,
 )
-from robokudo.statechart.query_action_server import StatechartQueryActionServer
 from robokudo.vis.pipeline_view_manager import (
     PipelineViewManager,
     RosImageOutputs,
@@ -181,11 +180,11 @@ class StatechartRoboKudo:
             execution_cleanup = cleanup.enter_context(ExitStack())
             execution_cleanup.callback(executor.finish_run)
 
-            queries = executor.require_extension(
+            gate = executor.require_extension(
                 extension_type=QueryExecutorExtension
-            ).queries
-            if queries is not None:
-                server = StatechartQueryActionServer(node=self.node, queries=queries)
+            ).gate
+            if gate is not None:
+                server = gate.open_action_server(node=self.node)
                 cleanup.callback(server.close)
 
             self.world = world
