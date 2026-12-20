@@ -12,8 +12,7 @@ using HSV color space segmentation.
 # %% Imports
 from __future__ import annotations
 
-import copy
-import logging
+from functools import cached_property
 from dataclasses import dataclass, field
 from enum import Enum
 from timeit import default_timer
@@ -21,13 +20,14 @@ from timeit import default_timer
 import cv2
 import numba
 import numpy as np
-import numpy.ma
 from krrood.patterns.classproperty import classproperty
 from krrood.patterns.field_metadata import JSONMetadata
 from py_trees.common import Status
 from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.core import BaseAnnotator
+from robokudo.annotators.exceptions import ClusterMaskShapeMismatch
+from robokudo.annotators.pointcloud_cluster_extractor import ClusterGeometryLabel
 from robokudo.cas import CASViews
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
@@ -40,8 +40,6 @@ if TYPE_CHECKING:
     from robokudo.annotators.outputs import AnnotatorOutputStruct
     from robokudo.cas import CAS
     import numpy.typing as npt
-
-logger = logging.getLogger(__name__)
 
 
 class Color(Enum):
@@ -62,7 +60,6 @@ class Color(Enum):
     WHITE = (6,)
     BLACK = (7,)
     GREY = (8,)
-    # COUNT # Use len(Color) instead
 
 
 # %% ClusterColor parameters
@@ -131,8 +128,8 @@ class ClusterColorAnalysis:
     )
     """Effective configuration shared by the two execution backends."""
 
-    color_hue_positions: dict[Color, float] = field(init=False, repr=False)
-    """Representative hue of each named color."""
+    annotation_source: str | None = field(default=None, repr=False)
+    """Annotator name recorded on semantic colors when analysis runs separately."""
 
     cluster_color_statistics: list[list[tuple[Color, int, float]]] = field(
         default_factory=list, init=False, repr=False
@@ -159,12 +156,9 @@ class ClusterColorAnalysis:
             Color.GREY: tuple(reversed((127, 127, 127))),
         }
 
-    def __post_init__(self) -> None:
-        """Initialize annotator resources after :meth:`robokudo.annotators.core.BaseAnnotator.__post_init__`."""
-        super().__post_init__()
-        logger.debug("%s.__init__()" % self.__class__.__name__)
-
-        # This list defines the range of a certain color.
+    @cached_property
+    def color_hue_positions(self) -> dict[Color, float]:
+        """Hue boundaries for the configured chromatic categories."""
         hue_intervals = [
             i * self.descriptor.parameters.color_range
             + self.descriptor.parameters.color_range / 2
@@ -172,7 +166,7 @@ class ClusterColorAnalysis:
             for i in range(0, self.descriptor.parameters.number_of_colors)
         ]
 
-        self.color_hue_positions = {
+        return {
             Color.RED: hue_intervals[0],
             Color.YELLOW: hue_intervals[1],
             Color.GREEN: hue_intervals[2],
@@ -181,15 +175,12 @@ class ClusterColorAnalysis:
             Color.MAGENTA: hue_intervals[5],
         }
 
-        # Trigger JIT by calling method first time with empty data
+    def warm_up(self) -> None:
+        """Compile the counting kernel for the byte images and masks used in perception."""
         if self.descriptor.parameters.just_in_time_compile_on_initialization:
-            start_timer_jit = default_timer()
-            hsv_image = np.array([[[0, 0, 0]]])
-            mask = np.array([[0]])
-            self.count_colors_numba(hsv_image=hsv_image, mask=mask)
-            end_timer_jit = default_timer()
-            logger.info(
-                f"Pre-compilation took {(end_timer_jit - start_timer_jit):.4f}s"
+            self.count_colors_numba(
+                hsv_image=np.zeros((1, 1, 3), dtype=np.uint8),
+                mask=np.zeros((1, 1), dtype=np.uint8),
             )
 
     def count_colors_numba(
@@ -206,7 +197,7 @@ class ClusterColorAnalysis:
         :return: A tuple with the number of analyzed pixels (given by the mask) as well
             as a dict with the counted colors. The key is a Color enum from this module.
         """
-        counted_pixel_sum, color_count = ClusterColorAnnotator.count_colors_numba_impl(
+        counted_pixel_sum, color_count = self.count_colors_numba_impl(
             hsv_image=hsv_image,
             mask=mask,
             total_amount_of_colors=len(Color),
@@ -264,7 +255,7 @@ class ClusterColorAnalysis:
         ]
 
         # Amount of defined Colors (including black/white/grey)
-        color_count = np.zeros(total_amount_of_colors, dtype=numpy.int32)
+        color_count = np.zeros(total_amount_of_colors, dtype=np.int32)
 
         for i in range(width):
             for j in range(height):
@@ -296,6 +287,13 @@ class ClusterColorAnalysis:
                     color_count[Color.GREY.value[0]] += 1
         return counted_pixel_sum, color_count
 
+    @staticmethod
+    def _split_pixels(
+        *, pixels: npt.NDArray, matches: npt.NDArray
+    ) -> tuple[npt.NDArray, npt.NDArray]:
+        """Partition pixels by a threshold while retaining their channel order."""
+        return pixels[matches], pixels[~matches]
+
     def count_colors(
         self, *, hsv_image: npt.NDArray, mask: npt.NDArray
     ) -> tuple[int, dict]:
@@ -313,58 +311,51 @@ class ClusterColorAnalysis:
         """
         all_image_pixel_values_in_mask = hsv_image[mask == 255]
 
-        # indices
-        # hue = 0
-        # sat = 1
-        # val = 2
-
-        # https://stackoverflow.com/questions/7662458/how-to-split-an-array-according-to-a-condition-in-numpy
-        def split(
-            arr: npt.NDArray, cond: npt.NDArray
-        ) -> tuple[npt.NDArray, npt.NDArray]:
-            return arr[cond], arr[~cond]
-
-        # Input matrix
         im = all_image_pixel_values_in_mask
 
         # We'll now create multiple pixel lists (pl) in a divide and conquer fashion.
         # Effectively reducing the number of pixels we have to analyze
         # We try to visit pixels as few times as possible.
-        pl_color, pl_bw_range = split(
-            im,
-            np.logical_and(
+        pl_color, pl_bw_range = self._split_pixels(
+            pixels=im,
+            matches=np.logical_and(
                 im[:, 1] > self.descriptor.parameters.minimum_saturation_color,
                 im[:, 2] > self.descriptor.parameters.minimum_value_color,
             ),
         )
 
-        pl_black, pl_grey_white = split(
-            pl_bw_range,
-            pl_bw_range[:, 2] <= self.descriptor.parameters.maximum_value_black,
+        pl_black, pl_grey_white = self._split_pixels(
+            pixels=pl_bw_range,
+            matches=pl_bw_range[:, 2] <= self.descriptor.parameters.maximum_value_black,
         )
-        pl_white, pl_grey = split(
-            pl_grey_white,
-            pl_grey_white[:, 2] > self.descriptor.parameters.minimum_value_white,
+        pl_white, pl_grey = self._split_pixels(
+            pixels=pl_grey_white,
+            matches=pl_grey_white[:, 2]
+            > self.descriptor.parameters.minimum_value_white,
         )
 
         # Check on the HUE channel the color and reduce the list of pixels piece-by-piece
-        pl_red, pl_rest = split(
-            pl_color, pl_color[:, 0] < self.color_hue_positions[Color.RED]
+        pl_red, pl_rest = self._split_pixels(
+            pixels=pl_color,
+            matches=pl_color[:, 0] < self.color_hue_positions[Color.RED],
         )
-        pl_yellow, pl_rest = split(
-            pl_rest, pl_rest[:, 0] < self.color_hue_positions[Color.YELLOW]
+        pl_yellow, pl_rest = self._split_pixels(
+            pixels=pl_rest,
+            matches=pl_rest[:, 0] < self.color_hue_positions[Color.YELLOW],
         )
-        pl_green, pl_rest = split(
-            pl_rest, pl_rest[:, 0] < self.color_hue_positions[Color.GREEN]
+        pl_green, pl_rest = self._split_pixels(
+            pixels=pl_rest,
+            matches=pl_rest[:, 0] < self.color_hue_positions[Color.GREEN],
         )
-        pl_cyan, pl_rest = split(
-            pl_rest, pl_rest[:, 0] < self.color_hue_positions[Color.CYAN]
+        pl_cyan, pl_rest = self._split_pixels(
+            pixels=pl_rest, matches=pl_rest[:, 0] < self.color_hue_positions[Color.CYAN]
         )
-        pl_blue, pl_rest = split(
-            pl_rest, pl_rest[:, 0] < self.color_hue_positions[Color.BLUE]
+        pl_blue, pl_rest = self._split_pixels(
+            pixels=pl_rest, matches=pl_rest[:, 0] < self.color_hue_positions[Color.BLUE]
         )
-        pl_magenta, pl_rest = split(
-            pl_rest, pl_rest[:, 0] < self.color_hue_positions[Color.MAGENTA]
+        pl_magenta, pl_rest = self._split_pixels(
+            pixels=pl_rest,
+            matches=pl_rest[:, 0] < self.color_hue_positions[Color.MAGENTA],
         )
         pl_red = np.append(
             pl_red, pl_rest
@@ -385,52 +376,33 @@ class ClusterColorAnalysis:
         return len(all_image_pixel_values_in_mask), color_count
 
     def annotate_cluster_colors(
-        self, *, output: AnnotatorOutputStruct, cas: CAS
+        self, *, output: AnnotatorOutputStruct | None, cas: CAS
     ) -> bool:
-        """Record dominant colors and render the per-object color distribution."""
-
-        cloud = cas.get(view_name=CASViews.CLOUD)
+        """Annotate masked regions. Only a viewer needs the cloud and a drawable image copy."""
         color = cas.get(view_name=CASViews.COLOR_IMAGE)
-
-        # List for visualization purposes
-        self.cluster_color_statistics = []
-        self.cluster_image_regions = []
-
-        self.create_color_annotations(cas=cas, color=color)
-
-        visualization_img = copy.deepcopy(color)
-        visualization_img = self.draw_visualization(visualization_img=visualization_img)
-
-        # 3D Visualization
-        vis_geometries = [
-            {"name": "Cloud", "geometry": cloud},
-        ]
-
-        output.set_geometries(geometries=vis_geometries)
-        output.set_image(img=visualization_img)
-
+        self.cluster_color_statistics.clear()
+        self.cluster_image_regions.clear()
+        self.create_color_annotations(
+            cas=cas, color=color, collect_statistics=output is not None
+        )
+        if output is None:
+            return True
+        output.set_image(img=self.draw_visualization(visualization_img=color.copy()))
+        if cas.contains(view_name=CASViews.CLOUD):
+            output.set_geometries(
+                geometries=[
+                    dict(
+                        name=ClusterGeometryLabel.SCENE_CLOUD,
+                        geometry=cas.get(view_name=CASViews.CLOUD),
+                    )
+                ]
+            )
         return True
 
     def create_color_annotations(
-        self, *, cas: CAS | None = None, color: npt.NDArray
+        self, *, cas: CAS, color: npt.NDArray, collect_statistics: bool = True
     ) -> None:
-        """
-        Create color annotations for all object hypotheses.
-
-        For each object hypothesis with a valid ROI mask:
-
-        * Extract color image region and mask
-        * Convert to HSV color space
-        * Count pixel colors using numba-optimized implementation
-        * Sort colors by frequency
-        * Add color annotations for colors above ratio threshold
-        * Store color information for visualization
-
-        :param color: Input color image
-        """
-        if cas is None:
-            cas = self.get_cas()
-        # Iterate over everything that is an Object hypothesis and calculate the colors
+        """Add semantic colors exceeding the configured fraction of each masked region."""
         object_hypotheses = cas.filter_annotations_by_type(
             type_to_include=self.descriptor.parameters.analysis_scope
         )
@@ -447,31 +419,21 @@ class ClusterColorAnalysis:
 
             cluster_mask = object_hypothesis.roi.mask
 
-            # If you need to manually check the ROI color calcuation, you can overwrite ROI images:
-            # cluster_color_img = np.zeros((300, 300, 3), np.uint8)
-            # cluster_color_img[:] = self.color_bgr_values[ClusterColorAnnotator.Color.GREY]
-            # cluster_mask = np.zeros((300, 300), np.uint8)
-            # cluster_mask[:] = 255  # take everything
-
-            color_height, color_width, color_dim = cluster_color_img.shape
-            mask_height, mask_width = cluster_mask.shape
-
-            assert color_height == mask_height
-            assert color_width == mask_width
-
-            # Convert to HSV_FULL. FULL is important, # because otherwise you just get H=0...180
+            if cluster_color_img.shape[:2] != cluster_mask.shape:
+                raise ClusterMaskShapeMismatch(
+                    region_shape=cluster_color_img.shape[:2],
+                    mask_shape=cluster_mask.shape,
+                )
             cluster_hsv_color_img = cv2.cvtColor(
                 cluster_color_img, cv2.COLOR_BGR2HSV_FULL
             )
 
-            # Uncomment the following line if you want to use the non-numba version (roughly 100% slower)
-            # color_count_result = self.count_colors(cluster_hsv_color_img, cluster_mask)
             total_pixel_count, color_count_dict = self.count_colors_numba(
                 hsv_image=cluster_hsv_color_img, mask=cluster_mask
             )
 
-            # Sort list by color count. Highest value comes first.
-            # Also add the ratio of the color
+            if not total_pixel_count:
+                continue
             color_count_result_sorted_by_count = sorted(
                 [
                     (
@@ -494,33 +456,23 @@ class ClusterColorAnalysis:
                 if color_ratio > self.descriptor.parameters.ratio_annotation_threshold:
                     color_annotation = SemanticColor()
                     color_annotation.color = str(color_name.name.lower())
-                    color_annotation.source = type(self).__name__
+                    color_annotation.source = (
+                        self.annotation_source or type(self).__name__
+                    )
                     color_annotation.ratio = color_ratio
                     object_hypothesis.annotations.append(color_annotation)
                 else:
                     break
 
-            # Prepare visualization
-            self.cluster_color_statistics.append(color_count_result_sorted_by_count)
-            self.cluster_image_regions.append(roi)
+            if collect_statistics:
+                self.cluster_color_statistics.append(color_count_result_sorted_by_count)
+                self.cluster_image_regions.append(roi)
 
     def draw_visualization(self, *, visualization_img: npt.NDArray) -> npt.NDArray:
-        """
-        Draw visualization of detected colors on the image.
-
-        For each ROI:
-
-        * Draw bounding box in dominant color
-        * Add text label with ROI index and dominant color name
-        * Create color histogram showing distribution of detected colors
-
-        :param visualization_img: Image to draw visualization on
-        :return: Image with visualization overlays
-        """
+        """Overlay the dominant color and proportional histogram for each recorded region."""
         for i, roi in enumerate(self.cluster_image_regions):
             cci = self.cluster_color_statistics[i]
             dominant_color = cci[0][0]
-            assert isinstance(dominant_color, Color)
             dominant_color_value = self.color_name_to_bgr_values[dominant_color]
 
             upper_left = (roi.pos.x, roi.pos.y)
@@ -571,11 +523,7 @@ class ClusterColorAnalysis:
             # Get the ratios of the colors, calculate their width and draw them into the region of the image
             # where the histogram is located.
             start = 0
-            for elem in cci:
-                # Triple: Name, Count, Ratio
-                hist_color = elem[0]
-                assert isinstance(hist_color, Color)
-                ratio = elem[2]
+            for hist_color, _, ratio in cci:
                 hist_color_width = histogram_size[0] * ratio
                 hist_color_rect = (
                     int(start + 0.5),
@@ -601,6 +549,25 @@ class ClusterColorAnnotator(
     ClusterColorAnalysis, BaseAnnotator[ClusterColorDescriptor]
 ):
     """Record dominant colors and render the per-object color distribution."""
+
+    def __post_init__(self) -> None:
+        """Warm up color counting after :meth:`BaseAnnotator.__post_init__`."""
+        super().__post_init__()
+        self.warm_up()
+
+    def create_color_annotations(
+        self,
+        *,
+        color: npt.NDArray,
+        cas: CAS | None = None,
+        collect_statistics: bool = True,
+    ) -> None:
+        """Default :meth:`ClusterColorAnalysis.create_color_annotations` to the behavior tree's current CAS."""
+        super().create_color_annotations(
+            cas=self.get_cas() if cas is None else cas,
+            color=color,
+            collect_statistics=collect_statistics,
+        )
 
     def update(self) -> Status:
         """Record dominant colors for the CAS hypotheses."""
