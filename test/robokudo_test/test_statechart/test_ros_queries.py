@@ -23,6 +23,8 @@ from robokudo.annotators.query import QueryTermination
 from typing_extensions import TYPE_CHECKING
 
 from robokudo.annotators.cluster_color import Color
+from robokudo.annotators.statechart.cluster_color import ClusterColorAnnotator
+from robokudo.annotators.statechart.world_updating import WorldUpdatingAnnotator
 from robokudo.annotators.statechart.plane import PlaneAnnotator
 from robokudo.annotators.statechart.pointcloud_crop import PointcloudCropAnnotator
 from robokudo.annotators.statechart.query import (
@@ -455,3 +457,17 @@ def test_query_demo_returns_one_object_from_recorded_tabletop(
                 continue
             assert len(reply.result.res) == 1
             assert reply.result.res[0].color == [expected_color]
+
+
+def test_query_demo_computes_color_before_world_update() -> None:
+    """
+    The world receives color annotations before the client receives its result.
+    """
+    stages = [
+        type(node) for node in statechart_query_demo.AnalysisEngine().build_nodes()
+    ]
+    assert (
+        stages.index(ClusterColorAnnotator)
+        < stages.index(WorldUpdatingAnnotator)
+        < stages.index(GenerateQueryResult)
+    )

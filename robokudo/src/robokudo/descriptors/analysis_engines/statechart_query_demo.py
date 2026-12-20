@@ -18,14 +18,14 @@ from robokudo.annotators.statechart.query import (
     QueryAnnotator,
     QueryFeedback,
 )
+from robokudo.annotators.statechart.world_updating import WorldUpdatingAnnotator
 from robokudo.descriptors.analysis_engines.statechart_rgbd_demo import (
     AnalysisEngine as RGBDAnalysisEngine,
 )
+from robokudo.statechart.nodes import CameraReaderNode
 
 if TYPE_CHECKING:
-    from cramph.context import StatechartContext
-
-    from robokudo.statechart.nodes import PerceptionPipeline
+    from cramph.node import StatechartNode
 
 
 # %% Query analysis engine
@@ -37,23 +37,21 @@ class AnalysisEngine(RGBDAnalysisEngine):
     Answer a goal from the next tabletop frame on the configured camera.
     """
 
-    def build(self, *, context: StatechartContext) -> PerceptionPipeline:
+    def build_nodes(self) -> list[StatechartNode]:
         """
-        Add query processing to :meth:`RGBDAnalysisEngine.build`.
+        Extend :meth:`RGBDAnalysisEngine.build_nodes` with query handling and color
+        analysis before the world update.
         """
-        pipeline = super().build(context=context)
         queries = PerceptionQueries()
-        camera_reader, *perception_nodes, world_update = pipeline.nodes
         query_result = GenerateQueryResult(queries=queries)
         query_result.descriptor.parameters.filter_by_query = True
-        pipeline.nodes = [
+        return [
             QueryAnnotator(queries=queries),
-            camera_reader,
+            CameraReaderNode(),
             AttachQuery(queries=queries),
             QueryFeedback(queries=queries, feedback_text="Frame acquired"),
-            *perception_nodes,
+            *self.build_tabletop_segmentation(),
             ClusterColorAnnotator(),
-            world_update,
+            WorldUpdatingAnnotator(),
             query_result,
         ]
-        return pipeline
