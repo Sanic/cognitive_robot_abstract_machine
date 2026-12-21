@@ -67,6 +67,21 @@ once the world has a root. Otherwise it joins the served world.
 Native engines expose an `AnalysisEngine` subclass of `StatechartAnalysisEngine`
 in their package's `descriptors/analysis_engines` directory.
 
+### Camera interface migration
+
+Camera constructors now require keyword arguments in both behavior trees and
+statecharts. Replace `KinectCameraInterface(config)` with
+`KinectCameraInterface(camera_configuration=config)`. Pass a borrowed ROS node
+as `node=node`, or omit it to use the registered node.
+
+For custom camera interfaces, use `@dataclass(eq=False, repr=False, kw_only=True)`.
+The base class supplies `camera_configuration` and an independent cleanup stack.
+Declare runtime resources with `field(init=False)` and initialize them in
+`_open_camera()`. Call `super()._open_camera()` first when extending a ROS camera.
+Register each owned resource with `self._cleanup.callback(...)` as soon as it
+is acquired. The inherited `__post_init__()` runs those callbacks on startup
+failure. After successful startup, `close()` releases the resources.
+
 ### Optional requirements
 
 Annotators built on large machine learning libraries need extra packages that a plain `robokudo` install leaves out,

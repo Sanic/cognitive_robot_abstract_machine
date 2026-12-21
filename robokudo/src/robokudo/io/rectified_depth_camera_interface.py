@@ -8,7 +8,6 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import dataclass, field
 from enum import StrEnum
-from threading import Lock
 
 import numpy as np
 from krrood.patterns.called_positionally import called_positionally
@@ -39,7 +38,6 @@ from robokudo.utils.cv_bridge_workaround import CVBridgeWorkaround
 
 if TYPE_CHECKING:
     import numpy.typing as npt
-    from rclpy.node import Node
     from semantic_digital_twin.world import World
     from std_msgs.msg import Header
 
@@ -212,7 +210,7 @@ class DepthCameraStatistics:
     """
 
 
-@dataclass(eq=False, kw_only=True)
+@dataclass(eq=False, repr=False, kw_only=True)
 class RectifiedDepthCameraInterface(ROSCameraInterface):
     """
     Deliver rectified images with aligned depth converted to millimeters.
@@ -221,10 +219,6 @@ class RectifiedDepthCameraInterface(ROSCameraInterface):
     camera_configuration: StereoCameraConfig
     """
     Topic, synchronization and transform configuration.
-    """
-    node: Node | None = None
-    """
-    ROS node; the registered RK node is used when omitted.
     """
     statistics: DepthCameraStatistics = field(
         default_factory=DepthCameraStatistics, init=False
@@ -260,10 +254,6 @@ class RectifiedDepthCameraInterface(ROSCameraInterface):
     """
     Latest frame awaiting pipeline consumption.
     """
-    lock: Lock = field(default_factory=Lock, init=False)
-    """
-    Protects pending-frame replacement and consumption.
-    """
     bridge: CVBridgeWorkaround = field(default_factory=CVBridgeWorkaround, init=False)
     """
     Converts ROS image payloads into arrays.
@@ -273,54 +263,54 @@ class RectifiedDepthCameraInterface(ROSCameraInterface):
     Newest acquisition accepted for delivery, in nanoseconds.
     """
 
-    def __post_init__(self) -> None:
+    def _open_camera(self) -> None:
         """
-        Subscribe with bounded histories and acquisition-based matching.
+        Extend :meth:`ROSCameraInterface._open_camera` with exact image matching
+        and calibration association.
         """
-        super().__init__(self.camera_configuration, node=self.node)
-        with self._camera_startup():
-            configuration = self.camera_configuration
-            self.color_subscriber = self._subscribe(
-                message_type=ROSImage,
-                topic=configuration.topic_color,
-                qos_profile=QoSProfile(
-                    depth=configuration.history_depth,
-                    reliability=configuration.color_reliability,
-                ),
+        super()._open_camera()
+        configuration = self.camera_configuration
+        self.color_subscriber = self._subscribe(
+            message_type=ROSImage,
+            topic=configuration.topic_color,
+            qos_profile=QoSProfile(
+                depth=configuration.history_depth,
+                reliability=configuration.color_reliability,
+            ),
+        )
+        self.depth_subscriber = self._subscribe(
+            message_type=ROSImage,
+            topic=configuration.topic_depth,
+            qos_profile=QoSProfile(
+                depth=configuration.history_depth,
+                reliability=configuration.depth_reliability,
+            ),
+        )
+        self.camera_info_subscriber = self._subscribe(
+            message_type=CameraInfo,
+            topic=configuration.topic_camera_info,
+            qos_profile=QoSProfile(
+                depth=configuration.history_depth,
+                reliability=configuration.calibration_reliability,
+            ),
+        )
+        self.image_synchronizer = TimeSynchronizer(
+            [self.color_subscriber, self.depth_subscriber],
+            configuration.synchronization_queue_size,
+        )
+        self.image_synchronizer.registerCallback(self.receive_images)
+        calibration_inputs = [self.image_pairs, self.camera_info_subscriber]
+        if configuration.calibration_tolerance == 0:
+            self.calibration_synchronizer = TimeSynchronizer(
+                calibration_inputs, configuration.synchronization_queue_size
             )
-            self.depth_subscriber = self._subscribe(
-                message_type=ROSImage,
-                topic=configuration.topic_depth,
-                qos_profile=QoSProfile(
-                    depth=configuration.history_depth,
-                    reliability=configuration.depth_reliability,
-                ),
-            )
-            self.camera_info_subscriber = self._subscribe(
-                message_type=CameraInfo,
-                topic=configuration.topic_camera_info,
-                qos_profile=QoSProfile(
-                    depth=configuration.history_depth,
-                    reliability=configuration.calibration_reliability,
-                ),
-            )
-            self.image_synchronizer = TimeSynchronizer(
-                [self.color_subscriber, self.depth_subscriber],
+        else:
+            self.calibration_synchronizer = ApproximateTimeSynchronizer(
+                calibration_inputs,
                 configuration.synchronization_queue_size,
+                configuration.calibration_tolerance,
             )
-            self.image_synchronizer.registerCallback(self.receive_images)
-            calibration_inputs = [self.image_pairs, self.camera_info_subscriber]
-            if configuration.calibration_tolerance == 0:
-                self.calibration_synchronizer = TimeSynchronizer(
-                    calibration_inputs, configuration.synchronization_queue_size
-                )
-            else:
-                self.calibration_synchronizer = ApproximateTimeSynchronizer(
-                    calibration_inputs,
-                    configuration.synchronization_queue_size,
-                    configuration.calibration_tolerance,
-                )
-            self.calibration_synchronizer.registerCallback(self.receive_frame)
+        self.calibration_synchronizer.registerCallback(self.receive_frame)
 
     @called_positionally
     def receive_images(self, color: ROSImage, depth: ROSImage) -> None:

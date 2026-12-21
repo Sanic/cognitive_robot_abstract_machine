@@ -23,7 +23,7 @@ from __future__ import annotations
 # %% Imports
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from time import perf_counter
 from uuid import UUID
@@ -39,10 +39,7 @@ from semantic_digital_twin.world import World
 from typing_extensions import TYPE_CHECKING, Any
 
 from robokudo.cas import CAS, CASViews
-from robokudo.descriptors.camera_configs.config_mongodb_playback import (
-    MongoCameraConfig,
-    MongoReplayMode,
-)
+from robokudo.descriptors.camera_configs.config_mongodb_playback import MongoReplayMode
 from robokudo.exceptions import (
     CameraObservationMissing,
     InvalidCameraObservation,
@@ -55,6 +52,9 @@ from robokudo.io.sensor_world import RecordedCameraWorld
 from robokudo.io.storage import Storage, StorageDocumentField
 
 if TYPE_CHECKING:
+    from robokudo.descriptors.camera_configs.config_mongodb_playback import (
+        MongoCameraConfig,
+    )
     from robokudo.types.camera import CameraObservation
 
 logger = logging.getLogger(__name__)
@@ -82,13 +82,30 @@ class RestoredWorld:
 # %% Recorded camera input
 
 
+@dataclass(eq=False, repr=False, kw_only=True)
 class StorageReaderInterface(CameraInterface):
     """
-    A camera interface for reading data from MongoDB storage.
+    Replay sensor data and annotations stored in MongoDB into the CAS.
+    """
 
-    This interface reads sensor data and annotations that were previously stored using
-    the StorageWriter annotator. It handles data deserialization and restoration of the
-    Common Analysis Structure (CAS) views.
+    camera_configuration: MongoCameraConfig
+    """
+    Database and replay settings.
+    """
+
+    storage: Storage = field(init=False)
+    """
+    Database access for restoring recorded views.
+    """
+
+    reader: Storage.ListReader = field(init=False)
+    """
+    Cursor over the recorded acquisitions.
+    """
+
+    _recorded_camera_id: UUID | None = field(default=None, init=False)
+    """
+    Camera identity selected from the first recorded world snapshot.
     """
 
     @classproperty
@@ -105,30 +122,13 @@ class StorageReaderInterface(CameraInterface):
             }
         )
 
-    def __init__(self, camera_configuration: MongoCameraConfig) -> None:
+    def _open_camera(self) -> None:
         """
-        Initialize the storage reader interface.
-
-        Sets up MongoDB connection and creates a list reader for the specified database.
-
-        :param camera_configuration: Configuration containing database settings
+        Extend :meth:`CameraInterface._open_camera` with recorded frame access.
         """
-        super().__init__(camera_configuration)
-
-        self.storage: Storage = Storage(camera_configuration.database_name)
-        """
-        MongoDB storage interface.
-        """
-        self.reader: Storage.ListReader = self.storage.ListReader(
-            camera_configuration.database_name
-        )
-        """
-        List-based reader for MongoDB data.
-        """
-        self._recorded_camera_id: UUID | None = None
-        """
-        Camera identity selected from the first recorded world snapshot.
-        """
+        database_name = self.camera_configuration.database_name
+        self.storage = Storage(database_name)
+        self.reader = self.storage.ListReader(database_name)
 
     def _restore_sensor_world(self, *, cas_frame: dict[str, Any], world: World) -> None:
         """

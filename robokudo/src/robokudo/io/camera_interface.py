@@ -26,8 +26,8 @@ from __future__ import annotations
 import logging
 import math
 import struct
-from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from contextlib import ExitStack
+from dataclasses import dataclass, field
 from threading import Lock
 
 import builtin_interfaces.msg
@@ -42,7 +42,6 @@ from krrood_spatial_math.spatial_types import (
 )
 from message_filters import ApproximateTimeSynchronizer, Subscriber
 from rclpy.duration import Duration
-from rclpy.node import Node
 from rclpy.time import Time
 from semantic_digital_twin.adapters.ros.node_registry import ROSNodeRegistry
 from semantic_digital_twin.adapters.ros.ros2_to_semdt_converters import (
@@ -64,7 +63,6 @@ from typing_extensions import TYPE_CHECKING, Any
 
 from robokudo.cas import CAS, CASViews
 from robokudo.datastructures.ros_image_encoding import ROSImageEncoding
-from robokudo.descriptors.camera_configs.components import TfComponent
 from robokudo.exceptions import (
     CameraDataMissing,
     CameraPoseMissing,
@@ -86,11 +84,15 @@ from robokudo.utils.cv_bridge_workaround import CVBridgeWorkaround
 from robokudo.utils.ros_frames import find_bodies_for_ros_frame, normalize_ros_frame_id
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
     import numpy.typing as npt
+    from rclpy.node import Node
     from rclpy.qos import QoSProfile
 
+    from robokudo.descriptors.camera_configs.base_camera_config import BaseCameraConfig
+    from robokudo.descriptors.camera_configs.components import (
+        RGBDComponent,
+        TfComponent,
+    )
     from robokudo.types.cv import ColorToDepthRatio
 
 logger = logging.getLogger(__name__)
@@ -99,12 +101,28 @@ logger = logging.getLogger(__name__)
 # %% Camera definitions
 
 
-class CameraInterface(object):
+@dataclass(eq=False, repr=False, kw_only=True)
+class CameraInterface:
     """
-    Base class for all camera interfaces in RoboKudo.
+    Acquire sensor data for the CAS.
 
-    This class defines the basic interface that all camera implementations must provide.
-    It handles configuration and data availability tracking.
+    Cameras that share a configuration still own their resources independently until
+    :meth:`close`.
+    """
+
+    camera_configuration: BaseCameraConfig
+    """
+    Source and acquisition settings for this camera.
+    """
+
+    _has_new_data: bool = field(default=False, init=False)
+    """
+    Whether an acquisition is available for the next read.
+    """
+
+    _cleanup: ExitStack = field(default_factory=ExitStack, init=False)
+    """
+    Resources released in reverse order when startup fails or the camera closes.
     """
 
     @classproperty
@@ -114,35 +132,22 @@ class CameraInterface(object):
         """
         return "robokudo_camera_mount_"
 
-    def __init__(self, camera_configuration: Any) -> None:
+    def __post_init__(self) -> None:
         """
-        Initialize the camera interface.
+        Keep the camera's resources until shutdown if startup succeeds.
 
-        :param camera_configuration: Configuration for the camera
-        """
-        self._has_new_data: bool = False
-        """
-        Whether new data is available.
-        """
-        self.camera_configuration: Any = camera_configuration
-        """
-        Camera configuration object.
-        """
-        self._cleanup = ExitStack()
-        """
-        Resources owned by this camera, released in reverse order of acquisition.
-        """
-
-    @contextmanager
-    def _camera_startup(self) -> Iterator[None]:
-        """
-        Release all registered resources if camera construction fails.
-
-        On success the camera retains ownership until :meth:`close`.
+        Release them immediately if any part of startup fails.
         """
         with self._cleanup as startup:
-            yield
+            self._open_camera()
             self._cleanup = startup.pop_all()
+
+    def _open_camera(self) -> None:
+        """
+        Prepare the configured source for reading.
+
+        Subclasses register owned resources on :attr:`_cleanup` as they acquire them.
+        """
 
     def close(self) -> None:
         """
@@ -486,67 +491,70 @@ class CameraInterface(object):
         return cas
 
 
+@dataclass(eq=False, repr=False, kw_only=True)
 class ROSCameraInterface(CameraInterface):
     """
-    Base class for ROS-based camera interfaces.
-
-    This class extends the base camera interface with ROS-specific functionality like
-    transform lookups and camera intrinsics handling.
+    Receive camera frames on a borrowed ROS node and optionally look up their pose.
     """
 
-    def __init__(
-        self, camera_configuration: TfComponent, node: Node | None = None
-    ) -> None:
-        """
-        Initialize the ROS camera interface.
+    camera_configuration: TfComponent
+    """
+    Optical frame and pose lookup settings.
+    """
 
-        :param camera_configuration: Configuration for the ROS camera
-        :param node: A ROS node for transform lookups
-        """
-        super().__init__(camera_configuration)
+    node: Node | None = None
+    """
+    Borrow the registered RoboKudo node when no node is supplied.
+    """
 
-        self.node = node if node is not None else ROSNodeRegistry().get()
+    lookup_viewpoint: bool = field(init=False)
+    """
+    Whether the camera pose is looked up through TF.
+    """
+
+    tf_from: str = field(init=False)
+    """
+    Optical frame used as the transform source.
+    """
+
+    tf_to: str = field(init=False)
+    """
+    Reference frame for the camera pose.
+    """
+
+    _world_T_camera: TransformStamped | None = field(default=None, init=False)
+    """
+    Camera pose and timestamp from the most recent successful TF lookup.
+    """
+
+    latest_frame: CameraFrame | None = field(default=None, init=False)
+    """
+    Most recent acquisition, if the camera has delivered one.
+    """
+
+    lock: Lock = field(default_factory=Lock, init=False)
+    """
+    Protect the latest frame during delivery and consumption.
+    """
+
+    tf_wrapper: TFWrapper | None = field(default=None, init=False)
+    """
+    Listener owned by this camera when TF lookup is enabled.
+    """
+
+    def _open_camera(self) -> None:
         """
-        ROS node for communication with ROS.
+        Extend :meth:`CameraInterface._open_camera` with ROS node selection and TF.
         """
-        self.lookup_viewpoint: bool = camera_configuration.lookup_viewpoint
-        """
-        Whether the camera pose is looked up through TF.
-        """
-        self.tf_from: str = (
-            normalize_ros_frame_id(camera_configuration.tf_from)
-            if self.lookup_viewpoint
-            else camera_configuration.tf_from
-        )
-        """
-        Transform source frame.
-        """
-        self.tf_to: str = (
-            normalize_ros_frame_id(camera_configuration.tf_to)
-            if self.lookup_viewpoint
-            else camera_configuration.tf_to
-        )
-        """
-        Transform target frame.
-        """
-        self._world_T_camera: TransformStamped | None = None
-        """
-        Camera pose from the most recent successful TF lookup, stamped with the time TF
-        provided it for.
-        """
-        self.latest_frame: CameraFrame | None = None
-        """
-        The latest frame the camera delivered; None before its first frame.
-        """
-        self.lock: Lock = Lock()
-        """
-        Guards the latest frame against being replaced while it is read.
-        """
+        if self.node is None:
+            self.node = ROSNodeRegistry().get()
+        self.lookup_viewpoint = self.camera_configuration.lookup_viewpoint
+        self.tf_from = self.camera_configuration.tf_from
+        self.tf_to = self.camera_configuration.tf_to
         if self.lookup_viewpoint:
-            self.tf_wrapper: TFWrapper = TFWrapper(node=self.node)
-            """
-            Looks the camera pose up in TF.
-            """
+            self.tf_from = normalize_ros_frame_id(self.tf_from)
+            self.tf_to = normalize_ros_frame_id(self.tf_to)
+            self.tf_wrapper = TFWrapper(node=self.node)
             self._cleanup.callback(self.tf_wrapper.stop)
 
     def _subscribe(
@@ -873,70 +881,73 @@ class CameraFrame:
 # %% RGB-D camera
 
 
+@dataclass(eq=False, repr=False, kw_only=True)
 class KinectCameraInterface(ROSCameraInterface):
     """
-    Interface for Kinect-style RGB-D cameras using ROS.
-
-    This class implements a camera interface for RGB-D cameras that publish color and
-    depth images through ROS topics. It supports both raw and compressed image formats.
+    Synchronize raw or compressed RGB-D images with their calibration.
     """
 
-    def __init__(self, camera_configuration: Any) -> None:
+    camera_configuration: RGBDComponent
+    """
+    RGB-D stream settings for the configured ROS camera.
+    """
+
+    color_subscriber: Subscriber = field(init=False)
+    """
+    Color images awaiting matching depth and calibration.
+    """
+
+    depth_subscriber: Subscriber = field(init=False)
+    """
+    Depth images awaiting a matching color image.
+    """
+
+    camera_info_subscriber: Subscriber = field(init=False)
+    """
+    Calibration for the synchronized images.
+    """
+
+    color_to_depth_ratio: ColorToDepthRatio | None = field(default=None, init=False)
+    """
+    Relative image sizes for the latest acquisition.
+    """
+
+    def _open_camera(self) -> None:
         """
-        Initialize the Kinect camera interface.
-
-        Sets up ROS subscribers and synchronization for color, depth, and camera info
-        topics.
-
-        :param camera_configuration: Configuration for the Kinect camera
+        Extend :meth:`ROSCameraInterface._open_camera` with synchronized RGB-D input.
         """
-        super().__init__(camera_configuration)
+        super()._open_camera()
+        camera_configuration = self.camera_configuration
+        self.color_subscriber = self._subscribe(
+            message_type=CompressedImage
+            if self.compressed_color_configured()
+            else Image,
+            topic=camera_configuration.topic_color,
+        )
+        self.depth_subscriber = self._subscribe(
+            message_type=CompressedImage
+            if self.compressed_depth_configured()
+            else Image,
+            topic=camera_configuration.topic_depth,
+        )
+        self.camera_info_subscriber = self._subscribe(
+            message_type=CameraInfo, topic=camera_configuration.topic_camera_info
+        )
+        synchronizer = ApproximateTimeSynchronizer(
+            [
+                self.color_subscriber,
+                self.depth_subscriber,
+                self.camera_info_subscriber,
+            ],
+            queue_size=10,
+            slop=0.4,
+        )
+        synchronizer.registerCallback(self.callback)
 
-        with self._camera_startup():
-            self.color_subscriber = self._subscribe(
-                message_type=CompressedImage
-                if self.compressed_color_configured()
-                else Image,
-                topic=camera_configuration.topic_color,
-            )
-            """
-            Color image stream.
-            """
-            self.depth_subscriber = self._subscribe(
-                message_type=CompressedImage
-                if self.compressed_depth_configured()
-                else Image,
-                topic=camera_configuration.topic_depth,
-            )
-            """
-            Depth image stream.
-            """
-            self.camera_info_subscriber = self._subscribe(
-                message_type=CameraInfo, topic=camera_configuration.topic_camera_info
-            )
-            """
-            Calibration stream for the synchronized images.
-            """
-            synchronizer = ApproximateTimeSynchronizer(
-                [
-                    self.color_subscriber,
-                    self.depth_subscriber,
-                    self.camera_info_subscriber,
-                ],
-                queue_size=10,
-                slop=0.4,
-            )
-            synchronizer.registerCallback(self.callback)
-
-            logger.info("Subscribed to: ")
-            logger.info(f"  {camera_configuration.topic_color}")
-            logger.info(f"  {camera_configuration.topic_depth}")
-            logger.info(f"  {camera_configuration.topic_camera_info}")
-
-            self.color_to_depth_ratio: ColorToDepthRatio | None = None
-            """
-            Ratio between color and depth image sizes.
-            """
+        logger.info("Subscribed to: ")
+        logger.info(f"  {camera_configuration.topic_color}")
+        logger.info(f"  {camera_configuration.topic_depth}")
+        logger.info(f"  {camera_configuration.topic_camera_info}")
 
     def compressed_depth_configured(self) -> bool:
         """

@@ -45,7 +45,7 @@ def optical_interface(perception_world: World) -> RayTracingCameraInterface:
     Provide a simulated camera with an nonidentity optical root pose.
     """
     interface = RayTracingCameraInterface(
-        RayTracingCameraConfiguration(
+        camera_configuration=RayTracingCameraConfiguration(
             source=WorldDescriptorSource(
                 descriptor_name="world_semdt_raytracer_cylinders"
             )

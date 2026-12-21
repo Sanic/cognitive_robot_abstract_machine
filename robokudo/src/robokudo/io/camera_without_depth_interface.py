@@ -23,10 +23,11 @@ from __future__ import annotations
 # %% Imports
 import logging
 import time
+from dataclasses import dataclass, field
 
 import cv2
 from semantic_digital_twin.datastructures.camera_model import CameraModality
-from typing_extensions import TYPE_CHECKING, Any
+from typing_extensions import TYPE_CHECKING
 
 from robokudo.cas import CASViews
 from robokudo.exceptions import CameraDataMissing, InvalidCameraObservation
@@ -39,6 +40,9 @@ if TYPE_CHECKING:
     from semantic_digital_twin.world import World
 
     from robokudo.cas import CAS
+    from robokudo.descriptors.camera_configs.config_cv_camera_without_depth import (
+        OpenCVCameraConfig,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -48,61 +52,67 @@ TYPE_CAMERA: int = 1
 TYPE_IMAGE: int = 2
 
 
+@dataclass(eq=False, repr=False, kw_only=True)
 class OpenCVCameraWithoutDepthInterface(CameraInterface):
     """
     Acquire RGB images from a live camera, video file or image sequence.
     """
 
-    def __init__(self, camera_configuration: Any) -> None:
+    camera_configuration: OpenCVCameraConfig
+    """
+    Device, backend and playback options.
+    """
+
+    video_capture: cv2.VideoCapture = field(init=False)
+    """
+    Capture handle owned until the camera closes.
+    """
+
+    device_driver_flag: int = field(init=False)
+    """
+    Driver flag used to retrieve a grabbed image.
+    """
+
+    stream_type: int = field(init=False)
+    """
+    Input category used to select playback behavior.
+    """
+
+    _loop_counter: int = field(init=False)
+    """
+    Remaining playback loops for a recorded source.
+    """
+
+    _backup_color: npt.NDArray | None = field(default=None, init=False)
+    """
+    Cached color data for single-image playback.
+    """
+
+    def _open_camera(self) -> None:
         """
-        Open the configured video source and determine its playback mode.
+        Extend :meth:`CameraInterface._open_camera` with video capture and playback
+        setup.
 
         :raises VideoCaptureOpenError: The video source could not be opened.
         """
-        super().__init__(camera_configuration)
+        configuration = self.camera_configuration
+        device = configuration.device
+        self.video_capture = cv2.VideoCapture(device, configuration.capture_backend)
+        if self.video_capture is None:
+            raise VideoCaptureOpenError(device=device)
+        self._cleanup.callback(self.video_capture.release)
+        if not self.video_capture.isOpened():
+            raise VideoCaptureOpenError(device=device)
 
-        device = camera_configuration.device
-
-        with self._camera_startup():
-            self.video_capture: cv2.VideoCapture = cv2.VideoCapture(
-                device, camera_configuration.capture_backend
-            )
-            """
-            OpenCV video capture object.
-            """
-            if self.video_capture is None:
-                raise VideoCaptureOpenError(device=device)
-            self._cleanup.callback(self.video_capture.release)
-            if not self.video_capture.isOpened():
-                raise VideoCaptureOpenError(device=device)
-
-            self.device_driver_flag: int = camera_configuration.device_driver_flag
-            """
-            OpenCV-specific driver flags.
-            """
-            max_frames = self.video_capture.get(cv2.CAP_PROP_FRAME_COUNT)
-
-            self.stream_type: int = (
-                TYPE_VIDEO
-                if max_frames >= 0.0
-                else (TYPE_CAMERA if max_frames == -1.0 else TYPE_IMAGE)
-            )
-            """
-            Type of input (video/camera/image)
-            """
-            self._loop_counter: int = (
-                self.stream_type != TYPE_CAMERA and camera_configuration.loop_mode
-            )
-            """
-            Number of remaining playback loops.
-
-            Only works on video/image files.
-            """
-            self._backup_color: npt.NDArray | None = None
-            """
-            Backup of image for single-image file mode.
-            """
-            logger.info("OpenCVCameraWithoutDepthInterface initialized")
+        self.device_driver_flag = configuration.device_driver_flag
+        max_frames = self.video_capture.get(cv2.CAP_PROP_FRAME_COUNT)
+        self.stream_type = (
+            TYPE_VIDEO
+            if max_frames >= 0.0
+            else (TYPE_CAMERA if max_frames == -1.0 else TYPE_IMAGE)
+        )
+        self._loop_counter = self.stream_type != TYPE_CAMERA and configuration.loop_mode
+        logger.info("OpenCVCameraWithoutDepthInterface initialized")
 
     def has_new_data(self) -> bool:
         """

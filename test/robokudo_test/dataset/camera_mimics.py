@@ -67,8 +67,10 @@ class CameraDeliveringFramesOfTheTest(CameraInterface):
     The world of every read, in order.
     """
 
-    def __post_init__(self) -> None:
-        super().__init__(camera_configuration=BaseCameraConfig(interface_type="test"))
+    camera_configuration: BaseCameraConfig = field(
+        default_factory=lambda: BaseCameraConfig(interface_type="test"), init=False
+    )
+    """Use a fresh configuration without a physical camera."""
 
     def has_new_data(self) -> bool:
         """
