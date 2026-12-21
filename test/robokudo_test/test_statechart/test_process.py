@@ -6,6 +6,9 @@ from __future__ import annotations
 
 # %% Imports
 
+import subprocess
+import sys
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from signal import Signals
@@ -292,3 +295,17 @@ def test_process_stops_while_waiting_for_a_shared_world_response(
         finally:
             release_response.set()
     process.close()
+
+
+# %% Optional query dependencies
+
+
+def test_rgbd_demo_imports_without_query_messages() -> None:
+    """
+    Standalone perception does not require the ROS query action package.
+    """
+    subprocess.run(
+        [sys.executable, Path(__file__).with_name("_without_query_messages.py")],
+        check=True,
+        timeout=90,
+    )

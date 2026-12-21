@@ -161,6 +161,32 @@ class ImageResolutionMismatch(RoboKudoError, ValueError):
         return "Scale the color image to the resolution of the depth image."
 
 
+# %% Cluster color analysis
+
+
+@dataclass(kw_only=True)
+class ClusterMaskShapeMismatch(RoboKudoError, ValueError):
+    """
+    The object mask cannot select pixels in its color image region.
+    """
+
+    region_shape: tuple[int, int]
+    """
+    Height and width available inside the image.
+    """
+
+    mask_shape: tuple[int, ...]
+    """
+    Dimensions of the object's mask.
+    """
+
+    def error_message(self) -> str:
+        return f"Cluster mask dimensions {self.mask_shape} differ from the image region {self.region_shape}."
+
+    def suggest_correction(self) -> str:
+        return "Crop the mask to the object region at color image resolution."
+
+
 # %% World updating
 
 

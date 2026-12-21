@@ -26,6 +26,8 @@ import queue
 import time
 from dataclasses import dataclass, field
 from threading import Event
+from enum import StrEnum
+from functools import cached_property
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
@@ -42,10 +44,10 @@ from typing_extensions import TYPE_CHECKING, Any
 
 from robokudo.annotators.core import BaseAnnotator
 from robokudo.annotators.exceptions import QueryServerNotStarted
-from robokudo.cas import CASViews
+from robokudo.cas import CAS, CASViews
 from robokudo.datastructures.annotator_descriptor import AnnotatorDescriptor
 from robokudo.datastructures.annotator_parameters import AnnotatorParameters
-from robokudo.defs import LOGGING_IDENTIFIER_QUERY, PACKAGE_NAME
+from robokudo.defs import LOGGING_IDENTIFIER_QUERY
 from robokudo.identifier import BBIdentifier
 from robokudo.types.annotation import (
     BoundingBox3DAnnotation,
@@ -88,6 +90,16 @@ logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from robokudo.utils.annotation_conversion import Annotation2ODConverter
+
+
+# %% Terminal replies
+
+
+class QueryTermination(StrEnum):
+    """Text returned to clients for goals that end without a perception result."""
+
+    CANCELLED = "Canceled"
+    ABORTED = "Aborted"
 
 
 @dataclass(kw_only=True, eq=False)
@@ -246,27 +258,37 @@ class QueryReply(BaseAnnotator):
         :return: SUCCESS after generating response
         """
         logger.debug(f"{self.__class__.__name__}.update()")
-        result = Query.Result()
-        od = ObjectDesignator()
-
-        pose_stamped = PoseStamped()
-
-        # Explicitly cast to float
-        pose_stamped.pose.position.x = float(1)
-        pose_stamped.pose.position.y = float(2)
-        pose_stamped.pose.position.z = float(3)
-
-        pose_stamped.pose.orientation.x = float(0)
-        pose_stamped.pose.orientation.y = float(0)
-        pose_stamped.pose.orientation.z = float(0)
-        pose_stamped.pose.orientation.w = float(1)
-
-        od.pose.append(pose_stamped)
-        result.res = [od]
+        result = build_example_reply()
 
         QueryHandler.send_answer(result=result)
 
         return Status.SUCCESS
+
+
+# %% Example query reply
+
+
+def build_example_reply() -> Query.Result:
+    """Create the example response with a single object pose."""
+    result = Query.Result()
+    od = ObjectDesignator()
+
+    pose_stamped = PoseStamped()
+
+    # Explicitly cast to float
+    pose_stamped.pose.position.x = float(1)
+    pose_stamped.pose.position.y = float(2)
+    pose_stamped.pose.position.z = float(3)
+
+    pose_stamped.pose.orientation.x = float(0)
+    pose_stamped.pose.orientation.y = float(0)
+    pose_stamped.pose.orientation.z = float(0)
+    pose_stamped.pose.orientation.w = float(1)
+
+    od.pose.append(pose_stamped)
+    result.res = [od]
+
+    return result
 
 
 # %% GenerateQueryResult parameters
@@ -297,79 +319,83 @@ class GenerateQueryResultDescriptor(AnnotatorDescriptor[GenerateQueryResultParam
 
 
 @dataclass(kw_only=True, eq=False)
-class GenerateQueryResult(BaseAnnotator[GenerateQueryResultDescriptor]):
-    """
-    This class reads in the annotations done by the previous Annotators and generates
-    Object Designators from them.
+class QueryResultConversion:
+    """Convert CAS annotations to ROS object designators for a query result."""
 
-    These will be placed into the Blackboard so that a running Query Action Server can
-    pick the information up and send it as a query reply.
-    """
+    descriptor: GenerateQueryResultDescriptor = field(
+        default_factory=GenerateQueryResultDescriptor, repr=False
+    )
+    """Result filtering policy."""
 
-    color_converter: SemanticColor2ODConverter = field(init=False, repr=False)
+    color_converter: SemanticColor2ODConverter = field(
+        default_factory=SemanticColor2ODConverter, init=False, repr=False
+    )
     """Converts semantic colors into query result properties."""
 
-    class_converter: Classification2ODConverter = field(init=False, repr=False)
+    class_converter: Classification2ODConverter = field(
+        default_factory=Classification2ODConverter, init=False, repr=False
+    )
     """Converts classifications into query result properties."""
 
-    position_converter: Position2ODConverter = field(init=False, repr=False)
+    position_converter: Position2ODConverter = field(
+        default_factory=Position2ODConverter, init=False, repr=False
+    )
     """Converts positions into query result properties."""
 
     stamped_position_converter: StampedPosition2ODConverter = field(
-        init=False, repr=False
+        default_factory=StampedPosition2ODConverter, init=False, repr=False
     )
     """Converts stamped positions into query result properties."""
 
-    pose_converter: Pose2ODConverter = field(init=False, repr=False)
+    pose_converter: Pose2ODConverter = field(
+        default_factory=Pose2ODConverter, init=False, repr=False
+    )
     """Converts poses into query result properties."""
 
-    stamped_pose_converter: StampedPose2ODConverter = field(init=False, repr=False)
+    stamped_pose_converter: StampedPose2ODConverter = field(
+        default_factory=StampedPose2ODConverter, init=False, repr=False
+    )
     """Converts stamped poses into query result properties."""
 
-    shape_converter: Shape2ODConverter = field(init=False, repr=False)
+    shape_converter: Shape2ODConverter = field(
+        default_factory=Shape2ODConverter, init=False, repr=False
+    )
     """Converts shape annotations into query result properties."""
 
-    cuboid_converter: Cuboid2ODConverter = field(init=False, repr=False)
+    cuboid_converter: Cuboid2ODConverter = field(
+        default_factory=Cuboid2ODConverter, init=False, repr=False
+    )
     """Converts cuboid geometry into query result properties."""
 
-    cylinder_converter: Cylinder2ODConverter = field(init=False, repr=False)
+    cylinder_converter: Cylinder2ODConverter = field(
+        default_factory=Cylinder2ODConverter, init=False, repr=False
+    )
     """Converts cylinder geometry into query result properties."""
 
-    sphere_converter: Sphere2ODConverter = field(init=False, repr=False)
+    sphere_converter: Sphere2ODConverter = field(
+        default_factory=Sphere2ODConverter, init=False, repr=False
+    )
     """Converts sphere geometry into query result properties."""
 
-    location_converter: Location2ODConverter = field(init=False, repr=False)
+    location_converter: Location2ODConverter = field(
+        default_factory=Location2ODConverter, init=False, repr=False
+    )
     """Converts locations into query result properties."""
 
     bounding_box_size_converter: BoundingBox3DForShapeSizeConverter = field(
-        init=False, repr=False
+        default_factory=BoundingBox3DForShapeSizeConverter, init=False, repr=False
     )
     """Converts bounding-box dimensions into query result properties."""
 
-    type_converter: dict[type, Annotation2ODConverter] = field(init=False, repr=False)
-    """Conversion of each annotation type into query result properties."""
-
-    query_matcher: ObjectHypothesisQueryMatcher = field(init=False, repr=False)
+    query_matcher: ObjectHypothesisQueryMatcher = field(
+        default_factory=ObjectHypothesisQueryMatcher, init=False, repr=False
+    )
     """Matches object hypotheses against the active query."""
 
-    def __post_init__(self) -> None:
-        """Initialize annotator resources after :meth:`robokudo.annotators.core.BaseAnnotator.__post_init__`."""
-        self.rk_logger = logging.getLogger(PACKAGE_NAME)
-
-        self.color_converter = SemanticColor2ODConverter()
-        self.class_converter = Classification2ODConverter()
-        self.position_converter = Position2ODConverter()
-        self.stamped_position_converter = StampedPosition2ODConverter()
-        self.pose_converter = Pose2ODConverter()
-        self.stamped_pose_converter = StampedPose2ODConverter()
-        self.shape_converter = Shape2ODConverter()
-        self.cuboid_converter = Cuboid2ODConverter()
-        self.cylinder_converter = Cylinder2ODConverter()
-        self.sphere_converter = Sphere2ODConverter()
-        self.location_converter = Location2ODConverter()
-        self.bounding_box_size_converter = BoundingBox3DForShapeSizeConverter()
-
-        self.type_converter = {
+    @cached_property
+    def type_converter(self) -> dict[type, Annotation2ODConverter]:
+        """Converters indexed by the annotation types that contribute to a designator."""
+        return {
             SemanticColor: self.color_converter,
             Classification: self.class_converter,
             PoseAnnotation: self.pose_converter,
@@ -384,29 +410,9 @@ class GenerateQueryResult(BaseAnnotator[GenerateQueryResultDescriptor]):
             BoundingBox3D: self.bounding_box_size_converter,
             BoundingBox3DAnnotation: self.bounding_box_size_converter,
         }
-        self.query_matcher = ObjectHypothesisQueryMatcher()
 
-        super().__post_init__()
-
-    def update(self) -> Status:
-        """
-        Generate query result from current CAS annotations.
-
-        For each ObjectHypothesis in CAS:
-        * Creates ObjectDesignator
-        * Adds color information if available
-        * Adds classification if available
-        * Adds pose information if available
-        * Packages into query result
-
-        :return: SUCCESS after generating result
-        """
-        if QueryHandler.preempt_requested():
-            QueryHandler.acknowledge_preempt_request()
-            logger.warning("Acknowledge preempt")
-            return Status.FAILURE
-
-        cas = self.get_cas()
+    def build_result(self, *, cas: CAS) -> Query.Result:
+        """Create a result from the hypotheses matching the query, if present."""
         annotations = cas.annotations
         object_hypotheses_count = 0
         skipped_object_hypotheses_count = 0
@@ -457,13 +463,36 @@ class GenerateQueryResult(BaseAnnotator[GenerateQueryResultDescriptor]):
             object_hypotheses_count += 1
 
         result.res = query_result
-        QueryHandler.send_answer(result=result)
-
-        self.feedback_message = (
-            f"Send result for {object_hypotheses_count} object hypotheses "
-            f"({skipped_object_hypotheses_count} filtered by query)"
+        logger.info(
+            "Built query result for %d hypotheses (%d filtered by query).",
+            object_hypotheses_count,
+            skipped_object_hypotheses_count,
         )
+        return result
+
+
+# %% Behavior-tree query result
+
+
+@dataclass(kw_only=True, eq=False)
+class GenerateQueryResult(
+    QueryResultConversion, BaseAnnotator[GenerateQueryResultDescriptor]
+):
+    """Send the prepared query result through the behavior-tree query handler."""
+
+    def update(self) -> Status:
+        """Acknowledge preemption or send a result built from the CAS annotations."""
+        if QueryHandler.preempt_requested():
+            QueryHandler.acknowledge_preempt_request()
+            logger.warning("Acknowledge preempt")
+            return Status.FAILURE
+        result = self.build_result(cas=self.get_cas())
+        QueryHandler.send_answer(result=result)
+        self.feedback_message = f"Sent result for {len(result.res)} object hypotheses."
         return Status.SUCCESS
+
+
+# %% Behavior-tree ROS action server
 
 
 class QueryActionServer(Node):
@@ -613,7 +642,7 @@ class QueryActionServer(Node):
                 )
                 goal_handle.canceled()
                 cancel_result = Query.Result()
-                cancel_result.text_result = "Canceled"
+                cancel_result.text_result = QueryTermination.CANCELLED
                 self.reset_bookkeeping_vars()
                 return cancel_result
 
@@ -623,7 +652,7 @@ class QueryActionServer(Node):
                 clear_blackboard_exception()
                 goal_handle.abort()
                 abort_result = Query.Result()
-                abort_result.text_result = "Aborted"
+                abort_result.text_result = QueryTermination.ABORTED
                 self.reset_bookkeeping_vars()
                 return abort_result
 

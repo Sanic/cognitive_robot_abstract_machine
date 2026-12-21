@@ -26,6 +26,7 @@ from robokudo.cas import CAS
 from robokudo.statechart.executor import PerceptionExecutor
 from robokudo.statechart.executor_extensions import (
     ManualRestartExtension,
+    QueryExecutorExtension,
     VisualizationExecutorExtension,
 )
 from robokudo.statechart.nodes import (
@@ -326,7 +327,8 @@ def compile_perception_executor(
     """
     context.add_extension(extension=visualization)
     extensions: list[ExecutorExtension] = [
-        VisualizationExecutorExtension(visualization=visualization)
+        QueryExecutorExtension(),
+        VisualizationExecutorExtension(visualization=visualization),
     ]
     if not once and not continuous:
         extensions.append(

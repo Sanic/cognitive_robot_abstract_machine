@@ -27,6 +27,7 @@ from robokudo.statechart.perception_context import PerceptionContext
 
 if TYPE_CHECKING:
     from cramph.context import StatechartContext
+    from cramph.node import StatechartNode
 
 # %% Tabletop perception
 
@@ -47,12 +48,26 @@ class AnalysisEngine(StatechartAnalysisEngine):
         return PerceptionPipeline(
             name="RGBDDemo",
             camera_name=configuration.registry_name,
-            nodes=[
-                CameraReaderNode(),
-                ImagePreprocessorAnnotator(),
-                PointcloudCropAnnotator(),
-                PlaneAnnotator(),
-                PointCloudClusterExtractor(),
-                WorldUpdatingAnnotator(),
-            ],
+            nodes=self.build_nodes(),
         )
+
+    def build_nodes(self) -> list[StatechartNode]:
+        """
+        Acquire one frame, segment the tabletop and publish its objects to the world.
+        """
+        return [
+            CameraReaderNode(),
+            *self.build_tabletop_segmentation(),
+            WorldUpdatingAnnotator(),
+        ]
+
+    def build_tabletop_segmentation(self) -> list[StatechartNode]:
+        """
+        Build fresh annotators that extract object clusters from the current CAS.
+        """
+        return [
+            ImagePreprocessorAnnotator(),
+            PointcloudCropAnnotator(),
+            PlaneAnnotator(),
+            PointCloudClusterExtractor(),
+        ]

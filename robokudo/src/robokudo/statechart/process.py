@@ -32,6 +32,7 @@ from robokudo.statechart.exceptions import (
 from robokudo.statechart.executor import PerceptionExecutor
 from robokudo.statechart.executor_extensions import (
     ManualRestartExtension,
+    QueryExecutorExtension,
     ViewerExecutorExtension,
     VisualizationExecutorExtension,
 )
@@ -179,6 +180,13 @@ class StatechartRoboKudo:
             execution_cleanup = cleanup.enter_context(ExitStack())
             execution_cleanup.callback(executor.finish_run)
 
+            gate = executor.require_extension(
+                extension_type=QueryExecutorExtension
+            ).gate
+            if gate is not None:
+                server = gate.open_action_server(node=self.node)
+                cleanup.callback(server.close)
+
             self.world = world
             self._view_manager = viewer.view_manager
             self._entry_pipeline = pipeline
@@ -244,7 +252,7 @@ class StatechartRoboKudo:
         cleanup: ExitStack,
     ) -> PerceptionExecutor:
         """
-        Configure publication, desktop rendering and manual restart in tick order.
+        Configure queries, visualization and manual restart for this session.
 
         :param context: Session holding the world, cameras and viewer data.
         :param pipeline: Entry pipeline eligible for manual restart.
@@ -265,6 +273,7 @@ class StatechartRoboKudo:
             )
             cleanup.callback(viewer.view_manager.close)
         extensions: list[ExecutorExtension] = [
+            QueryExecutorExtension(),
             VisualizationExecutorExtension(visualization=visualization),
             viewer,
         ]

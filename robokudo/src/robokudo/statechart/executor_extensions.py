@@ -1,5 +1,5 @@
 """
-Executor extensions that show what a perception statechart does while it runs.
+Connect a perception statechart to queries, visualization and manual restarts.
 """
 
 from __future__ import annotations
@@ -11,6 +11,9 @@ from dataclasses import dataclass, field
 from cramph.executor import TickingExecutorExtension
 from typing_extensions import TYPE_CHECKING
 
+from robokudo.statechart.query_gate import (
+    QueryExecutorExtension as QueryExecutorExtension,
+)
 from robokudo.statechart.nodes import AnnotatorNode, PerceptionPipeline
 
 if TYPE_CHECKING:
