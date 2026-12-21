@@ -274,7 +274,9 @@ def test_ros_frame_alias_reuses_robot_optical_body(
     """
     _, camera_body = _mounted_camera_bodies(runtime_world)
     camera_info.header.frame_id = "/color_optical_frame"
-    interface = CameraInterface(BaseCameraConfig(interface_type="test"))
+    interface = CameraInterface(
+        camera_configuration=BaseCameraConfig(interface_type="test")
+    )
     cas = CAS()
 
     interface.store_camera_observation(
@@ -314,7 +316,9 @@ def test_tf_binding_places_robot_camera_where_tf_located_it(
         quat_w=1.0,
     )
 
-    pose = CameraInterface(BaseCameraConfig(interface_type="test")).bind_world_T_camera(
+    pose = CameraInterface(
+        camera_configuration=BaseCameraConfig(interface_type="test")
+    ).bind_world_T_camera(
         world=runtime_world,
         reference_frame="map",
         camera_frame="/color_optical_frame",
@@ -347,7 +351,9 @@ def test_tf_binding_keeps_robot_camera_attached_to_the_world_frame(
         )
     camera_pose_before = camera_body.global_transform.to_np()
 
-    CameraInterface(BaseCameraConfig(interface_type="test")).bind_world_T_camera(
+    CameraInterface(
+        camera_configuration=BaseCameraConfig(interface_type="test")
+    ).bind_world_T_camera(
         world=runtime_world,
         reference_frame="map",
         camera_frame="color_optical_frame",
@@ -371,7 +377,9 @@ def test_mismatched_pose_child_is_rejected_at_acquisition(
     pose = HomogeneousTransformationMatrix3Dimensional(
         reference_frame=reference, child_frame=other_frame
     )
-    interface = CameraInterface(BaseCameraConfig(interface_type="test"))
+    interface = CameraInterface(
+        camera_configuration=BaseCameraConfig(interface_type="test")
+    )
 
     with pytest.raises(InvalidCameraObservation):
         interface.store_camera_observation(
@@ -414,7 +422,9 @@ def test_camera_observation_reuses_camera_rooted_in_stream_frame(
         runtime_world.add_semantic_annotation(semantic_annotation=camera)
     cas = CAS()
     world_T_camera = camera_body.global_transform
-    interface = CameraInterface(BaseCameraConfig(interface_type="test"))
+    interface = CameraInterface(
+        camera_configuration=BaseCameraConfig(interface_type="test")
+    )
 
     interface.store_camera_observation(
         cas=cas,
@@ -442,7 +452,9 @@ def test_camera_observation_creates_standalone_camera_without_world_pose(
     """
     A live stream can create its semantic camera without a robot or TF pose.
     """
-    interface = CameraInterface(BaseCameraConfig(interface_type="test"))
+    interface = CameraInterface(
+        camera_configuration=BaseCameraConfig(interface_type="test")
+    )
     cas = CAS()
 
     interface.store_camera_observation(
@@ -477,7 +489,9 @@ def test_camera_observation_connects_new_camera_in_rooted_world_without_pose(
     world_root = Body(name=PrefixedName(name="world"))
     with runtime_world.modify_world():
         runtime_world.add_body(body=world_root)
-    interface = CameraInterface(BaseCameraConfig(interface_type="test"))
+    interface = CameraInterface(
+        camera_configuration=BaseCameraConfig(interface_type="test")
+    )
     cas = CAS()
 
     interface.store_camera_observation(
@@ -920,7 +934,9 @@ def test_tf_binding_attaches_existing_camera_root_to_new_reference(
         runtime_world.add_body(body=camera_body)
     numeric_pose = HomogeneousTransformationMatrix3Dimensional()
 
-    pose = CameraInterface(BaseCameraConfig(interface_type="test")).bind_world_T_camera(
+    pose = CameraInterface(
+        camera_configuration=BaseCameraConfig(interface_type="test")
+    ).bind_world_T_camera(
         world=runtime_world,
         reference_frame="map",
         camera_frame=str(camera_body.name),

@@ -71,7 +71,9 @@ def test_ros_camera_interface_uses_registered_node(
     registered_node = RegisteredNode()
     node_registry.register(node=registered_node)
 
-    interface = camera_interface.ROSCameraInterface(CameraConfigWithoutTF())
+    interface = camera_interface.ROSCameraInterface(
+        camera_configuration=CameraConfigWithoutTF()
+    )
 
     assert interface.node is registered_node
 
@@ -80,7 +82,9 @@ def test_ros_camera_interface_raises_when_no_node_is_registered(
     node_registry: ROSNodeRegistry,
 ) -> None:
     with pytest.raises(ROSNodeNotRegisteredError):
-        camera_interface.ROSCameraInterface(CameraConfigWithoutTF())
+        camera_interface.ROSCameraInterface(
+            camera_configuration=CameraConfigWithoutTF()
+        )
 
 
 # %% Camera subscription ownership

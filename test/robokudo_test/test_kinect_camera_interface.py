@@ -37,7 +37,7 @@ def camera_interface(node: Node) -> Iterator[KinectCameraInterface]:
     against the test frames, where TF holds the camera at the world frame.
     """
     camera_interface = KinectCameraInterface(
-        KinectCameraConfig(
+        camera_configuration=KinectCameraConfig(
             color_hints="raw",
             depth_hints="raw",
             high_resolution_mode=False,
@@ -154,7 +154,7 @@ def turning_camera_interface(node: Node) -> Iterator[KinectCameraInterface]:
     against the test frames, where TF has not yet located the camera.
     """
     camera_interface = KinectCameraInterface(
-        KinectCameraConfig(
+        camera_configuration=KinectCameraConfig(
             color_hints="raw",
             depth_hints="raw",
             high_resolution_mode=False,

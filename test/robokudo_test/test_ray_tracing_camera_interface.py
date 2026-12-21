@@ -41,7 +41,7 @@ def test_interface_publishes_aligned_body_color_rgbd_frame() -> None:
     The complete interface publishes images and matching camera state.
     """
     interface = RayTracingCameraInterface(
-        RayTracingCameraConfiguration(
+        camera_configuration=RayTracingCameraConfiguration(
             source=WorldDescriptorSource(
                 descriptor_name="world_semdt_raytracer_cylinders"
             )
@@ -65,7 +65,7 @@ def test_rendering_camera_is_placed_in_the_world_perception_perceives_into() -> 
     its pose in the scene.
     """
     interface = RayTracingCameraInterface(
-        RayTracingCameraConfiguration(
+        camera_configuration=RayTracingCameraConfiguration(
             source=WorldDescriptorSource(
                 descriptor_name="world_semdt_raytracer_cylinders"
             )
@@ -94,7 +94,7 @@ def test_interface_publishes_effective_model_for_field_of_view_camera():
     An FOV camera produces a calibrated effective observation model.
     """
     interface = RayTracingCameraInterface(
-        RayTracingCameraConfiguration(
+        camera_configuration=RayTracingCameraConfiguration(
             source=WorldDescriptorSource(
                 descriptor_name="world_semdt_raytracer_cylinders"
             )
@@ -132,7 +132,7 @@ def test_interface_publishes_shared_rendered_frame(monkeypatch: MonkeyPatch) -> 
     The camera interface publishes row-first images from a shared width-first frame.
     """
     interface = RayTracingCameraInterface(
-        RayTracingCameraConfiguration(
+        camera_configuration=RayTracingCameraConfiguration(
             source=WorldDescriptorSource(
                 descriptor_name="world_semdt_raytracer_cylinders"
             )

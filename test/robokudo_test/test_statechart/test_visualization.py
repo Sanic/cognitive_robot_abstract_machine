@@ -21,7 +21,6 @@ from open3d.utility import Vector3dVector
 from open3d.visualization.rendering import MaterialRecord
 from robokudo.annotators.outputs import AnnotatorOutputStruct
 from robokudo.cas import CAS, CASViews
-from robokudo.io.camera_interface import CameraInterface
 from robokudo.scripts.statechart_main import MainOption, parse_options
 from robokudo.statechart.executor import PerceptionExecutor
 from robokudo.statechart.executor_extensions import (
@@ -51,7 +50,7 @@ from robokudo.vis.pipeline_view_manager import (
 from semantic_digital_twin.world import World
 
 from ...cramph_test.dataset.thread_mimics import ThreadsHeldByTheTest
-from ..dataset.camera_mimics import CameraName
+from ..dataset.camera_mimics import CameraDeliveringFramesOfTheTest, CameraName
 from ._annotator_mimics import (
     AnnotatorRecordingItsCAS,
     SwitchSetByTheTest,
@@ -68,8 +67,8 @@ if TYPE_CHECKING:
 # %% Native chart fixture
 
 
-@dataclass(kw_only=True)
-class CameraProvidingAnImage(CameraInterface):
+@dataclass(eq=False, kw_only=True)
+class CameraProvidingAnImage(CameraDeliveringFramesOfTheTest):
     """
     Provide one reproducible image on each camera read.
     """

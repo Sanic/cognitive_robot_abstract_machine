@@ -131,7 +131,7 @@ def camera_interface(*, located_through_tf: bool = False) -> CameraInterface:
     """
     if located_through_tf:
         return ros_camera_interface(lookup_viewpoint=True)
-    return CameraInterface(BaseCameraConfig(interface_type="test"))
+    return CameraInterface(camera_configuration=BaseCameraConfig(interface_type="test"))
 
 
 def ros_camera_interface(*, lookup_viewpoint: bool) -> ROSCameraInterface:

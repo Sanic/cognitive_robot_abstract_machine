@@ -29,11 +29,16 @@ import cv2
 from krrood.adapters.json_serializer import from_json
 from semantic_digital_twin.datastructures.camera_model import CameraModality
 from semantic_digital_twin.world import World
-from typing_extensions import Any
+from typing_extensions import TYPE_CHECKING, Any
 
 from robokudo.cas import CAS, CASViews
 from robokudo.io.camera_interface import CameraInterface
 from robokudo.io.exceptions import InvalidFileSource
+
+if TYPE_CHECKING:
+    from robokudo.descriptors.camera_configs.config_filereader_playback import (
+        FileReaderCameraConfig,
+    )
 
 # %% Recording timestamps
 
@@ -45,23 +50,51 @@ Timestamp text extracted from a recorded frame's filename.
 # %% File playback
 
 
-@dataclass(init=False, eq=False, kw_only=True)
+@dataclass(eq=False, repr=False, kw_only=True)
 class FileReaderInterface(CameraInterface):
     """
-    A camera interface for reading stored data from the local filesystem.
+    Read recorded views from files sharing a prefix and acquisition timestamp.
 
-    This interface reads sensor data from files in a specified directory.
-    Files must follow the naming convention:
-    * rk_TIMESTAMP_color_image.jpg - Color image data
-    * rk_TIMESTAMP_depth_image.png - Depth image data
-    * rk_TIMESTAMP_camera_observation.json - Camera observation metadata
+    Each recording supplies one set of views per timestamp in filename order.
+    """
 
-    The 'rk_' prefix is configurable. Data suffixes use the corresponding
-    :class:`robokudo.cas.CASViews` names.
+    camera_configuration: FileReaderCameraConfig
+    """
+    Recording directory, filename prefix and playback settings.
+    """
 
-    .. note::
-        This interface is primarily for testing and demos. For production,
-        use StorageReaderInterface instead.
+    initialized: bool = field(init=False, default=False)
+    """
+    Whether all recorded views have been loaded.
+    """
+
+    target_directory: str = field(init=False)
+    """
+    Recording directory after resolving the optional ROS package.
+    """
+
+    target_dir_path: Path = field(init=False)
+    """
+    Directory in which to search for recorded views.
+    """
+
+    filename_prefix: str = field(init=False)
+    """
+    Prefix preceding each recorded timestamp.
+    """
+
+    loaded_paths: dict[RecordedTimestamp, dict[CASViews, Path]] = field(
+        init=False, default_factory=dict
+    )
+    """
+    Source files grouped by acquisition timestamp and view.
+    """
+
+    loaded_data: dict[RecordedTimestamp, dict[CASViews, Any]] = field(
+        init=False, default_factory=dict
+    )
+    """
+    Decoded views grouped by acquisition timestamp.
     """
 
     frame_timestamps: list[RecordedTimestamp] = field(init=False, default_factory=list)
@@ -74,18 +107,13 @@ class FileReaderInterface(CameraInterface):
     Position of the next frame to read.
     """
 
-    def __init__(self, camera_configuration: Any) -> None:
+    def _open_camera(self) -> None:
         """
-        Initialize the file reader interface.
+        Extend :meth:`CameraInterface._open_camera` by loading the configured recording.
 
-        Sets up the directory structure and loads all matching data files. Raises
-        exceptions for invalid configurations or missing files.
-
-        :param camera_configuration: Camera configuration object
-        :raises Exception: If target directory or ROS package is invalid
+        :raises InvalidFileSource: A recording path or view is invalid.
         """
-        super().__init__(camera_configuration)
-
+        camera_configuration = self.camera_configuration
         if camera_configuration.lookup_viewpoint:
             warnings.warn(
                 "FileReaderInterface does not support live TF transform lookup. "
@@ -95,70 +123,30 @@ class FileReaderInterface(CameraInterface):
                 stacklevel=2,
             )
 
-        self.initialized: bool = False
-        """
-        Whether the interface was successfully initialized.
-        """
-        # Compute the targeted directory by considering the target_ros_package variable
         if camera_configuration.target_ros_package:
-            # rospack = rospkg.RosPack()
             package_path = Path(
                 ament_index_python.packages.get_package_share_directory(
                     camera_configuration.target_ros_package
                 )
             )
-            target_dir_path = package_path.joinpath(
-                camera_configuration.target_directory
-            )
-            if not target_dir_path.exists() or not target_dir_path.is_dir():
+            self.target_dir_path = package_path / camera_configuration.target_directory
+            if not self.target_dir_path.is_dir():
                 raise InvalidFileSource(
-                    reason=f"{str(target_dir_path)} is not existing or not a directory."
+                    reason=f"{self.target_dir_path} is not a directory."
                 )
-            self.target_directory: str = str(target_dir_path)
-            """
-            Target directory path as string.
-            """
-            self.target_dir_path: Path = target_dir_path
-            """
-            Target directory as Path object.
-            """
+            self.target_directory = str(self.target_dir_path)
         else:
             if not camera_configuration.target_directory:
-                raise InvalidFileSource(
-                    reason="FileReaderInterface: target_ros_package AND target_directory not properly set. Check CameraConfig"
-                )
+                raise InvalidFileSource(reason="No recording directory was configured.")
+            self.target_directory = camera_configuration.target_directory
+            self.target_dir_path = Path(self.target_directory)
 
-            self.target_directory: str = camera_configuration.target_directory
-            self.target_dir_path: Path = Path(self.target_directory)
-
-        if hasattr(camera_configuration, "filename_prefix"):
-            self.filename_prefix = camera_configuration.filename_prefix
-        else:
-            self.filename_prefix = "rk_"
-            """
-            Prefix for data files.
-
-            Make sure that this matches the filename_prefix in the FileReader.
-            """
-        self.loaded_paths: dict[RecordedTimestamp, dict[CASViews, Path]] = dict()
-        """
-        Dictionary mapping timestamps to file paths.
-        """
-        self.loaded_data: dict[RecordedTimestamp, dict[CASViews, Any]] = dict()
-        """
-        Dictionary mapping timestamps to loaded data.
-        """
-        # Matching all files with the set prefix and the timestamp
-        file_paths_found = [
-            x for x in sorted(self.target_dir_path.glob(f"{self.filename_prefix}*"))
-        ]
-
-        # Insert files into self.loaded_data and self.loaded_paths, hashed by the timestamp in the filename
-        file_path: Path
-        for file_path in file_paths_found:
-            # Lookup the timestamp from the filename. Match also by the prefix, but ignore it by having a capture
-            # group for the actual timestamp with '()'
-            # Additionally, capture the stored data suffix.
+        self.filename_prefix = (
+            camera_configuration.filename_prefix
+            if hasattr(camera_configuration, "filename_prefix")
+            else "rk_"
+        )
+        for file_path in sorted(self.target_dir_path.glob(f"{self.filename_prefix}*")):
             regexp_result = re.search(
                 rf"{self.filename_prefix}([0-9\.]+)_(.*)\.", file_path.name
             )
@@ -203,7 +191,6 @@ class FileReaderInterface(CameraInterface):
                         )
 
         self.frame_timestamps = list(self.loaded_data)
-        self.next_frame_index = 0
         self.initialized = True
 
     def has_new_data(self) -> bool:
@@ -229,16 +216,10 @@ class FileReaderInterface(CameraInterface):
 # %% RGB-D playback
 
 
-@dataclass(init=False, eq=False, kw_only=True)
+@dataclass(eq=False, repr=False, kw_only=True)
 class RGBDFileReaderInterface(FileReaderInterface):
     """
-    Specialized file reader interface for RGB-D camera data.
-
-    This class extends FileReaderInterface to handle the specific case of reading RGB-D
-    camera data, including color images, depth images, and camera calibration
-    information.
-
-    Inherits all instance variables from FileReaderInterface.
+    Populate the CAS with a recorded RGB-D acquisition and its calibration.
     """
 
     def set_data(self, *, cas: CAS, world: World) -> None:

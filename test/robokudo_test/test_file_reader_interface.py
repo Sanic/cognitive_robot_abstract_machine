@@ -66,7 +66,9 @@ def test_empty_directory_has_no_frames(tmp_path: Path, loop: bool) -> None:
     An empty recording stays exhausted even when looping is enabled.
     """
     reader = FileReaderInterface(
-        FileReaderCameraConfig(target_directory=str(tmp_path), loop=loop)
+        camera_configuration=FileReaderCameraConfig(
+            target_directory=str(tmp_path), loop=loop
+        )
     )
     assert reader.has_new_data() is False
     assert reader.get_next_data() is None

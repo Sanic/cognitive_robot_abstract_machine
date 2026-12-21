@@ -20,6 +20,7 @@ from __future__ import annotations
 
 # %% Imports
 import logging
+from dataclasses import dataclass, field
 from collections.abc import Sequence
 
 import cv2
@@ -28,7 +29,7 @@ import numpy as np
 from krrood.patterns.called_positionally import called_positionally
 from semantic_digital_twin.datastructures.camera_model import CameraDistortionModel
 from sensor_msgs.msg import CameraInfo, Image
-from typing_extensions import TYPE_CHECKING, Any
+from typing_extensions import TYPE_CHECKING
 
 from robokudo.cas import CASViews
 from robokudo.exceptions import InvalidCameraObservation
@@ -43,57 +44,66 @@ if TYPE_CHECKING:
     from semantic_digital_twin.world import World
 
     from robokudo.cas import CAS
+    from robokudo.descriptors.camera_configs.config_hsr_handcam import (
+        HsrHandCameraConfig,
+    )
 
 logger = logging.getLogger(__name__)
 
 
 # %% RGB-only camera interface
+@dataclass(eq=False, repr=False, kw_only=True)
 class ROSCameraWithoutDepthInterface(ROSCameraInterface):
     """
-    A ROS camera interface for RGB-only cameras.
-
-    This class handles cameras that provide only RGB images without depth data. It
-    synchronizes RGB images with camera calibration information and supports image
-    rotation with proper intrinsics adjustment.
+    Synchronize RGB images and calibration for a camera without depth.
     """
 
-    def __init__(self, camera_configuration: Any) -> None:
+    camera_configuration: HsrHandCameraConfig
+    """
+    Color image and calibration topics.
+    """
+
+    color_subscriber: Subscriber = field(init=False)
+    """
+    Color images awaiting calibration.
+    """
+
+    camera_info_subscriber: Subscriber = field(init=False)
+    """
+    Calibration for the synchronized color images.
+    """
+
+    color_to_depth_ratio: ColorToDepthRatio = field(
+        default_factory=ColorToDepthRatio, init=False
+    )
+    """
+    Unit scale for a camera without a separate depth image.
+    """
+
+    def _open_camera(self) -> None:
         """
-        Synchronize RGB images with camera calibration on the registered ROS node.
-
-        :param camera_configuration: Configuration for the camera interface
+        Extend :meth:`ROSCameraInterface._open_camera` with synchronized color input.
         """
-        super().__init__(camera_configuration)
+        super()._open_camera()
+        configuration = self.camera_configuration
+        self.color_subscriber = self._subscribe(
+            message_type=Image, topic=configuration.topic_color
+        )
+        self.camera_info_subscriber = self._subscribe(
+            message_type=CameraInfo, topic=configuration.topic_camera_info
+        )
+        synchronizer = message_filters.ApproximateTimeSynchronizer(
+            [self.color_subscriber, self.camera_info_subscriber],
+            queue_size=10,
+            slop=0.4,
+        )
+        synchronizer.registerCallback(self.callback)
 
-        with self._camera_startup():
-            self.color_subscriber: Subscriber = self._subscribe(
-                message_type=Image, topic=camera_configuration.topic_color
-            )
-            """
-            Subscriber for RGB image topic.
-            """
-            self.camera_info_subscriber: Subscriber = self._subscribe(
-                message_type=CameraInfo, topic=camera_configuration.topic_camera_info
-            )
-            """
-            Subscriber for camera info topic.
-            """
-            synchronizer = message_filters.ApproximateTimeSynchronizer(
-                [self.color_subscriber, self.camera_info_subscriber],
-                queue_size=10,
-                slop=0.4,
-            )
-            synchronizer.registerCallback(self.callback)
+        logger.info("Subscribed to: ")
+        logger.info(f"  {configuration.topic_color}")
+        logger.info(f"  {configuration.topic_camera_info}")
 
-            logger.info("Subscribed to: ")
-            logger.info(f"  {camera_configuration.topic_color}")
-            logger.info(f"  {camera_configuration.topic_camera_info}")
-
-            self.color_to_depth_ratio: ColorToDepthRatio = ColorToDepthRatio()
-            """
-            Always (1.0, 1.0) since no depth data.
-            """
-            logger.info("ROSCameraWithoutDepthInterface initialized")
+        logger.info("ROSCameraWithoutDepthInterface initialized")
 
     def rotate_camera_intrinsics(
         self,

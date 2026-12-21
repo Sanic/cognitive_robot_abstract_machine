@@ -4,16 +4,16 @@ Simulated RGB-D camera interface backed by the SemDT ray tracer.
 
 from __future__ import annotations
 
+# %% Imports
 import time
+from dataclasses import dataclass, field
 
 from semantic_digital_twin.datastructures.camera_model import PinholeCameraModel
 from semantic_digital_twin.datastructures.camera_rendering import RenderedRGBDFrame
 from semantic_digital_twin.world import World
+from typing_extensions import TYPE_CHECKING
 
 from robokudo.cas import CAS, CASViews
-from robokudo.descriptors.camera_configs.config_ray_tracing import (
-    RayTracingCameraConfiguration,
-)
 from robokudo.io.camera_interface import CameraInterface
 from robokudo.io.ray_tracing_context import (
     RayTracingContext,
@@ -21,9 +21,15 @@ from robokudo.io.ray_tracing_context import (
 )
 from robokudo.types.camera import CameraObservation
 
+if TYPE_CHECKING:
+    from robokudo.descriptors.camera_configs.config_ray_tracing import (
+        RayTracingCameraConfiguration,
+    )
+
 # %% Semantic Digital Twin ray-tracer interface
 
 
+@dataclass(eq=False, repr=False, kw_only=True)
 class RayTracingCameraInterface(CameraInterface):
     """
     Render RGB-D camera data from a Semantic Digital Twin world.
@@ -32,19 +38,23 @@ class RayTracingCameraInterface(CameraInterface):
     coherent semantic camera observation into the CAS.
     """
 
-    def __init__(self, camera_configuration: RayTracingCameraConfiguration) -> None:
-        """
-        Initialize the camera interface.
+    camera_configuration: RayTracingCameraConfiguration
+    """
+    Rendering options and source of the simulated world.
+    """
 
-        :param camera_configuration: Ray-tracer camera configuration descriptor.
+    context_resolver: RayTracingContextResolver = field(init=False)
+    """
+    Resolve the semantic camera and its world for rendering.
+    """
+
+    def _open_camera(self) -> None:
         """
-        super().__init__(camera_configuration)
+        Extend :meth:`CameraInterface._open_camera` with the rendering context.
+        """
         self.context_resolver = RayTracingContextResolver(
-            camera_configuration=camera_configuration
+            camera_configuration=self.camera_configuration
         )
-        """
-        Resolver for the configured world and semantic camera.
-        """
 
     def has_new_data(self) -> bool:
         """
